@@ -1,0 +1,16 @@
+{
+  "name": "portfolio-react-firebase-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev --workspace @portfolio/web",
+    "build": "npm run build --workspace @portfolio/web && node scripts/postbuild.mjs",
+    "preview": "npm run preview --workspace @portfolio/web",
+    "typecheck": "npm run typecheck --workspace @portfolio/web",
+    "test:publication": "node --test tests/publication.test.mjs",
+    "test:security": "firebase emulators:exec --only auth,firestore,storage --project demo-portfolio-security \"node scripts/security-emulator.test.mjs\"",
+    "check": "npm run typecheck && npm run build"
+  },
+  "engines": {"node": ">=22.18.0"}
+}

@@ -1,0 +1,128 @@
+# Portafolio profesional — Monorepo React + Firebase
+
+Sitio bilingüe **es-BO / en**, pensado para reclutadores de Technical Product Manager, Product Owner y productos digitales B2B. Incluye casos de estudio, experiencia, laboratorio de IA y panel de contenido. Todas las imágenes SVG iniciales son **DEMO** y reemplazables.
+
+Guía extendida de arquitectura: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+
+## Estructura
+
+```text
+apps/web/                       React 19 + TypeScript + Vite
+  src/components/               Componentes reutilizables y accesibles
+  src/pages/                    Inicio, caso de estudio, admin
+  src/lib/                      Firebase SDK, repositorio, SEO
+  public/assets/                Recursos de ejemplo (SVG)
+  public/icons/                 Favicon, icono de app
+packages/content/src/           Modelos de datos, copia ES/EN, datos demo
+scripts/postbuild.mjs           HTML SEO estático + sitemap + robots
+firestore.rules                 Control de lectura/escritura
+storage.rules                   Acceso SDK a archivos sólo para el dueño
+firebase.json                   Hosting, reglas y emuladores
+```
+
+### Primer arranque
+
+Requisitos: Node.js 22.18 o superior, npm moderno. Desde la **raíz**:
+
+```bash
+npm install
+npm run dev
+```
+
+Abrir `http://localhost:5173/es` (o puerto mostrado por Vite). Panel: `http://localhost:5173/es/admin`.
+
+En modo demostración sin Firebase, el editor se puede usar, pero los cambios se guardan **sólo en localStorage de ese navegador**. Usa **Exportar JSON** para conservar cambios. No es un CMS público hasta configurar Firebase.
+
+Ejecuta estas comprobaciones desde la raíz del proyecto. Si tu terminal está en `apps/web`, vuelve con `cd ../..`; los scripts de pruebas también funcionan directamente desde ese workspace.
+
+```bash
+npm run typecheck
+npm run build
+npm run test:publication
+npm run preview
+```
+
+## Firebase con SDK client: sin Functions ni API propia
+
+1. Crea un proyecto en [Firebase Console](https://console.firebase.google.com/).
+2. Activa **Authentication → Google**, **Cloud Firestore**, **Cloud Storage** y **Firebase Hosting**. Revisa si Storage exige habilitar facturación según plan y región.
+3. Copia `apps/web/.env.example` a `apps/web/.env` y completa las variables de configuración web (no son credenciales de Admin SDK). Agrega `VITE_SITE_URL=https://tu-dominio.web.app`.
+4. Inicia sesión en `/es/admin` con Google. En Firebase Console → Authentication → Users, copia tu **UID** (no tu email).
+5. Sustituye `REPLACE_WITH_OWNER_UID` en **firestore.rules y storage.rules**, por tu UID. Sin este cambio, la escritura permanece denegada.
+6. Instala CLI: `npm install -g firebase-tools` y ejecuta `firebase login`. Copia `.firebaserc.example` a `.firebaserc`, actualiza tu proyecto.
+7. Desde la raíz, publica primero reglas: `firebase deploy --only firestore:rules,storage`. Después construye: `npm run build`. Y publica la web: `firebase deploy --only hosting`.
+8. Regresa al panel, inicia sesión, completa la información y haz clic en **Publicar cambios**. Se guardará en `portfolio/published`, que puede leer cualquiera.
+
+**Muy importante:** El SDK web no equivale a permisos de escritura. Firestore/Storage validan autorización en Security Rules. No uses llaves JSON de Service Account en el frontend, `.env` ni el repositorio. Configura dominios autorizados en Firebase Authentication. No abras `allow write: if true`.
+
+### Borradores y publicación
+
+- `portfolio/draft`: conserva el contenido completo y sólo el UID dueño puede leerlo o escribirlo.
+- `portfolio/published`: lectura pública, escritura únicamente del UID dueño. Contiene sólo proyectos marcados como visibles y recursos vinculados a esos proyectos; perfil, experiencia, formación, habilidades y SEO también son públicos.
+- `portfolio/*` (Firebase Storage): sólo el UID dueño puede subir, consultar o enumerar archivos mediante el SDK. El enlace de descarga de un archivo funciona como un enlace de acceso: permanece en el borrador privado hasta que se publica un proyecto que lo utiliza o se copia a otro campo público.
+- No hay Cloud Functions, Admin SDK de ejecución ni servidores propios en la web.
+
+La importación/exportación JSON permite versionar contenido aparte del diseño. La biblioteca de recursos admite imágenes, PDF y enlaces de videos de YouTube; **no almacena videos grandes** en Storage. Un enlace de descarga ya publicado puede seguir funcionando aunque quites el recurso de la página. Al reemplazar o quitar un recurso en Firestore, el archivo subido no se borra ni se revoca automáticamente: bórralo o revoca su enlace manualmente desde Firebase Console si ya no debe ser accesible. No compartas enlaces de archivos que todavía estén en borrador.
+
+Si ya existía un `portfolio/published` creado con la versión anterior, vuelve a publicar desde el panel para reemplazarlo por la proyección filtrada. Revisa por separado cualquier enlace de descarga que ya se haya compartido. No pongas información privada en `packages/content/src/defaults.ts` ni en `apps/web/public`: ambos se distribuyen con la web.
+
+Para probar las reglas con Auth, Firestore y Storage locales, instala Firebase CLI y Java, y ejecuta `npm run test:security` desde la raíz. La prueba usa un proyecto de demostración, toma el UID dueño de `firestore.rules`, comprueba que coincide con `storage.rules` y verifica la descarga pública de una imagen vinculada.
+
+## Edición cotidiana
+
+| Cambio | Dónde hacerlo |
+| --- | --- |
+| Titular, contacto, fotografía y textos | `/es/admin` → Perfil |
+| Añadir/reordenar casos | `/es/admin` → Proyectos (el orden es de la lista) |
+| Trabajos previos | `/es/admin` → Experiencia |
+| Educación y habilidades | `/es/admin` → Formación y Perfil |
+| Capturas, PDF, videos y enlaces | `/es/admin` → Recursos |
+| SEO y redes sociales | `/es/admin` → SEO y enlaces |
+| Textos del menú/interfaz | `packages/content/src/copy.ts` |
+| Datos iniciales, contenido indexable estático | `packages/content/src/defaults.ts` |
+| Diseño | `apps/web/src/styles/main.css` |
+| Favicon y vista OG inicial | `apps/web/public/icons/` y `apps/web/public/assets/og-default.png` |
+
+**Bilingüe:** todos los textos personales, proyectos, experiencia, recursos y SEO se editan en ES y EN. La navegación y botones están en `copy.ts`.
+
+### Recursos fake y sustitución
+
+- `profile-placeholder.svg` → fotografía real, retrato cuadrado recomendado.
+- `homengine-demo.svg` → capturas autorizadas de HomEngine.
+- `fintech-demo.svg` → capturas públicas o mockups anonimizados; evita información bancaria y de usuarios.
+- `ai-demo.svg` → diagrama/video del laboratorio real.
+- `og-default.png` → imagen social 1200×630; se recomienda PNG/JPG para mejor compatibilidad.
+- `contacto@tu-dominio.com` y `github.com/tu-usuario` son placeholders; no se muestran como enlaces utilizables en la portada hasta cambiarlos.
+- No se incluyen teléfonos, direcciones privadas ni credenciales del CV original.
+
+Para asignar una imagen como portada, copia la URL que devuelve Storage en la sección **Recursos** y pégala en el campo **Imagen de portada** del proyecto. Después asocia el recurso al proyecto marcando su checkbox.
+
+## SEO, indexación y limitación importante de Firebase client-only
+
+El `index.html` incluye: `title`, descripción, viewport, robots, canonical, hreflang ES/EN, Open Graph, Twitter Card, favicon, manifest y tema. `scripts/postbuild.mjs` genera HTML inicial indexable para el contenido demo (ES/EN y páginas de los proyectos), `sitemap.xml`, `robots.txt`, e incluye Schema.org (`Person` / `CreativeWork`).
+
+**Limitación real:** cambios publicados sólo en Firestore son visibles en el navegador mediante el SDK, pero los robots de redes sociales y buscadores que no ejecuten JS pueden seguir viendo los datos de la **última compilación**. Para que un proyecto nuevo y el SEO de textos nuevos queden indexados de forma robusta sin SSR/backend:
+
+1. Exporta el contenido del panel en JSON.
+2. Sincroniza los campos aprobados a `packages/content/src/defaults.ts` (o automatiza este paso con un script local seguro).
+3. Ejecuta `npm run build` y `firebase deploy --only hosting`.
+
+No basta con editar sólo `seo` en Firestore para modificar los previews sociales. Esto es una limitación del hosting estático + CMS client-side, no un fallo de código. Para contenido con publicación frecuente y SEO automático por proyecto, cambiaría a generación estática en CI con origen editorial o a SSR, pero eso excede la restricción actual de Firebase SDK client-only.
+
+`VITE_SITE_URL` **debe** tener el dominio real antes de compilar para evitar `canonical`, hreflang y sitemap con dominio ficticio.
+
+## Seguridad y calidad
+
+- Privilegios sólo para UID configurado; Security Rules bloquean todo lo demás.
+- Las credenciales de configuración web Firebase son públicas por diseño; restringe claves API, habilita Authentication y controla permisos con reglas.
+- Subidas sólo de imágenes y PDF, máximo 10 MB. Clips de video mediante YouTube URL validada.
+- Prevención de URLs inseguras en enlaces de medios; embeds permitidos sólo para YouTube.
+- Metadatos bilingües, rutas predecibles, accesibilidad de navegación y diseño responsive.
+- Recomendado antes de lanzar: ejecutar emuladores y probar reglas con usuarios autenticados/no autenticados, activar App Check, revisar consentimiento de publicación de marcas y capturas, Lighthouse y un test E2E real.
+- No subas documentos internos, usuarios bancarios, tokens, claves ni datos financieros privados a recursos que vayas a publicar.
+
+## Rutas
+
+`/es`, `/en`, `/es/projects/homengine`, `/en/projects/homengine`, `/es/projects/productos-fintech`, `/es/projects/ai-lab`, `/es/admin`, `/en/admin`.
+
+> Los ejemplos usan conocimientos compartidos por el propietario del portafolio, pero las imágenes son ilustraciones ficticias y los resultados no medidos se reconocen explícitamente. Revisa el contenido antes de hacerlo público.
