@@ -1,67 +1,1085 @@
-import {useEffect,useRef,useState} from 'react';
-import {useNavigate} from 'react-router-dom';
-import {onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,type User} from 'firebase/auth';
-import {getDownloadURL,ref,uploadBytes} from 'firebase/storage';
-import {ArrowDownToLine,ArrowLeft,Check,CloudUpload,Copy,Eye,FileImage,Globe,ImagePlus,LogIn,LogOut,Plus,RotateCcw,Save,Trash2,Upload,AlertTriangle} from 'lucide-react';
-import {demoContent,t,type Locale,type I18nText,type PortfolioContent,type Project,type MediaAsset,type Experience,type Education,type AssetType} from '@portfolio/content';
-import {auth,configured,storage} from '../lib/firebase';
-import {loadDraft,publish,restoreDemo,saveDraft,validateContent} from '../lib/repository';
-import {usePortfolio} from '../hooks/usePortfolio';
-const emptyI18n=():I18nText=>({es:'',en:''});
-const defaultProject=():Project=>({id:crypto.randomUUID(),slug:'nuevo-proyecto-'+Date.now(),category:'product',tags:[],cover:'/assets/homengine-demo.svg',featured:false,published:false,year:String(new Date().getFullYear()),title:emptyI18n(),summary:emptyI18n(),problem:emptyI18n(),role:emptyI18n(),approach:emptyI18n(),outcome:emptyI18n(),learnings:emptyI18n(),mediaIds:[]});
-const defaultEducation=():Education=>({id:crypto.randomUUID(),institution:'',degree:emptyI18n(),date:emptyI18n()});
-const defaultExperience=():Experience=>({id:crypto.randomUUID(),company:'Nueva organización',date:emptyI18n(),position:emptyI18n(),description:emptyI18n(),highlights:[]});
-const defaultAsset=():MediaAsset=>({id:crypto.randomUUID(),kind:'image',projectId:'',url:'',title:emptyI18n(),alt:emptyI18n()});
-function LocalField({label,value,onChange,large=false}:{label:string,value:I18nText,onChange:(next:I18nText)=>void,large?:boolean}){
- return <div className="editor-local"><label className="editor-label">{label}</label><div className="editor-bilingual">{(['es','en'] as const).map(lang=><label key={lang}><small>{lang==='es'?'ES · Español':'EN · English'}</small>{large?<textarea rows={3} value={value[lang]} onChange={e=>onChange({...value,[lang]:e.target.value})}/>:<input value={value[lang]} onChange={e=>onChange({...value,[lang]:e.target.value})}/>}</label>)}</div></div>;
-}
-function Field({label,value,onChange,placeholder='',type='text'}:{label:string,value:string,onChange:(v:string)=>void,placeholder?:string,type?:string}){
- return <label className="editor-field"><span className="editor-label">{label}</span><input type={type} value={value} placeholder={placeholder} onChange={e=>onChange(e.target.value)}/></label>;
-}
-function downloadJSON(data:PortfolioContent){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='portfolio-content-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);}
-export default function Admin({locale}:{locale:Locale}){
- const navigate=useNavigate(); const {refresh}=usePortfolio();
- const [user,setUser]=useState<User|null>(null),[authLoading,setAuthLoading]=useState(configured);
- const [data,setData]=useState<PortfolioContent>(()=>structuredClone(demoContent));
- const [loading,setLoading]=useState(true),[active,setActive]=useState<'profile'|'projects'|'experience'|'education'|'media'|'seo'>('profile');
- const [message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false);
- const importRef=useRef<HTMLInputElement>(null);
- function moveIndex(kind:'projects'|'experience',index:number,by:number){mutate(d=>{if(kind==='projects'){const target=index+by;if(target<0||target>=d.projects.length)return;const item=d.projects.splice(index,1)[0];d.projects.splice(target,0,item);}else{const target=index+by;if(target<0||target>=d.experience.length)return;const item=d.experience.splice(index,1)[0];d.experience.splice(target,0,item);}});}
- useEffect(()=>{if(!auth){setAuthLoading(false);return;}return onAuthStateChanged(auth,u=>{setUser(u);setAuthLoading(false);});},[]);
- useEffect(()=>{if(configured&&!user){setLoading(false);return;}let active=true;setLoading(true);loadDraft().then(d=>{if(active){setData(d);setError('');}}).catch(err=>{if(active)setError('No se pudo cargar el borrador. Comprueba permisos de Firebase: '+String(err))}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[user]);
- function mutate(fn:(copy:PortfolioContent)=>void){setData(previous=>{const next=structuredClone(previous);fn(next);return next;});setMessage('');}
- function updateProfile(field:keyof PortfolioContent['profile'],value:unknown){mutate(d=>{(d.profile as unknown as Record<string,unknown>)[field]=value;});}
- function updateProject(id:string,fn:(p:Project)=>void){mutate(d=>{const p=d.projects.find(x=>x.id===id);if(p)fn(p);});}
- function updateExperience(id:string,fn:(v:Experience)=>void){mutate(d=>{const e=d.experience.find(x=>x.id===id);if(e)fn(e);});}
- function updateMedia(id:string,fn:(v:MediaAsset)=>void){mutate(d=>{const m=d.media.find(x=>x.id===id);if(m)fn(m);});}
- async function action(kind:'draft'|'publish') {setBusy(true);setError('');setMessage('');try {if(kind==='draft')await saveDraft(data);else await publish(data);setMessage(kind==='draft'?'Borrador guardado correctamente.':'Contenido publicado correctamente.');if(kind==='publish')refresh();}catch(e){setError('No se pudo guardar: '+String(e))}finally{setBusy(false)}}
- async function signIn(){if(!auth)return;setError('');try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){setError(String(e))}}
- async function handleFile(file:File,assetId:string) {
-  if(file.size>=10*1024*1024){setError('El archivo debe pesar menos de 10 MB.');return;}
-  if(!['image/png','image/jpeg','image/webp','image/gif','image/avif','application/pdf'].includes(file.type)){setError('Sólo se permiten imágenes y PDF. Para video usa un enlace YouTube.');return;}
-  if(!storage){setError('Configura Firebase Storage para subir archivos. En demo puedes pegar una URL.');return;}
-  setUploading(true);setError('');try{
-    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'-');const path=`portfolio/${crypto.randomUUID()}-${safeName}`;
-    const snapshot=await uploadBytes(ref(storage,path),file,{contentType:file.type});const url=await getDownloadURL(snapshot.ref);
-    updateMedia(assetId,m=>{m.url=url;m.kind=file.type==='application/pdf'?'document':'image';});setMessage('Archivo cargado en Storage. Guarda el borrador; su enlace será público si publicas un proyecto vinculado o lo usas en portada, perfil o SEO.');
-  }catch(e){setError('Error al subir: '+String(e))}finally{setUploading(false)}
- }
- async function readImported(file?:File){if(!file)return;try{const parsed=JSON.parse(await file.text());if(!validateContent(parsed))throw new Error('El JSON no respeta el esquema básico.');setData(parsed);setMessage('JSON importado. Revisa los campos y guarda.')}catch(e){setError('No se pudo importar: '+String(e))}}
- if(authLoading||loading)return <div className="admin-screen"><div className="admin-loading">Cargando panel...</div></div>;
- if(configured&&!user)return <div className="admin-screen"><div className="admin-login"><Globe size={34}/><span className="section-kicker">CONTENT STUDIO</span><h1>Administra tu portafolio.</h1><p>Accede con la cuenta de Google autorizada en las reglas de Firebase. El inicio de sesión no concede permisos por sí solo.</p><button className="button button-dark" onClick={signIn}><LogIn size={17}/> Iniciar sesión con Google</button>{error&&<p className="admin-error">{error}</p>}</div></div>;
- return <div className="admin-screen"><div className="container admin-layout"><div className="admin-top"><div><button className="admin-back" onClick={()=>navigate(`/${locale}`)}><ArrowLeft size={17}/> Volver a la web</button><span className="section-kicker">CONTENT STUDIO / MONOREPO</span><h1>Tu contenido, bajo control.</h1><p>Edita textos ES/EN, proyectos, experiencia, recursos y metadatos.</p></div><div className="admin-actions"><button onClick={()=>downloadJSON(data)} className="button button-outline"><ArrowDownToLine size={16}/> Exportar JSON</button><button onClick={()=>importRef.current?.click()} className="button button-outline"><Upload size={16}/> Importar</button><input ref={importRef} type="file" accept="application/json" hidden onChange={e=>readImported(e.target.files?.[0])}/>{user&&<button className="button button-outline" onClick={()=>auth&&signOut(auth)}><LogOut size={16}/> Salir</button>}</div></div>
- {!configured&&<div className="admin-demo-note"><AlertTriangle size={19}/><div><b>Modo demostración local.</b> Los cambios se guardan sólo en este navegador. Para publicarlos para todos, configura Firebase y despliega las reglas. Exporta tu JSON como respaldo.</div></div>}
- {error&&<div className="admin-error" role="alert">{error}</div>}{message&&<div className="admin-success" role="status"><Check size={16}/>{message}</div>}
- <div className="admin-workspace"><aside className="admin-tabs">{([{id:'profile',label:'Perfil',icon:Globe},{id:'projects',label:'Proyectos',icon:FileImage},{id:'experience',label:'Experiencia',icon:Copy},{id:'education',label:'Formación',icon:Copy},{id:'media',label:'Recursos',icon:ImagePlus},{id:'seo',label:'SEO y enlaces',icon:Eye}] as const).map(x=><button className={active===x.id?'selected':''} onClick={()=>setActive(x.id)} key={x.id}><x.icon size={17}/>{x.label}</button>)}<div className="admin-side-divider"/><span className="admin-side-hint">{data.projects.length} proyectos · {data.media.length} recursos</span></aside>
- <div className="admin-editor">
- {active==='profile'&&<><div className="admin-section-heading"><h2>Perfil profesional</h2><p>Controla toda la información de la portada y la sección Sobre mí.</p></div><div className="admin-input-grid"><Field label="Nombre completo" value={data.profile.name} onChange={v=>updateProfile('name',v)}/><Field label="Ubicación" value={data.profile.location} onChange={v=>updateProfile('location',v)}/><Field label="Correo público" value={data.profile.email} onChange={v=>updateProfile('email',v)}/><Field label="URL de fotografía" value={data.profile.portraitUrl} onChange={v=>updateProfile('portraitUrl',v)}/><Field label="LinkedIn URL" value={data.profile.linkedin} onChange={v=>updateProfile('linkedin',v)}/><Field label="GitHub URL" value={data.profile.github} onChange={v=>updateProfile('github',v)}/><Field label="URL del CV (PDF)" value={data.profile.resumeUrl} onChange={v=>updateProfile('resumeUrl',v)}/></div><label className="admin-checkbox"><input type="checkbox" checked={data.profile.availability} onChange={e=>updateProfile('availability',e.target.checked)}/> Disponible para oportunidades</label>{(['eyebrow','heroTitle','heroDescription','headline','about','cta'] as const).map(x=><LocalField key={x} label={x} value={data.profile[x]} large={x==='about'||x==='heroDescription'} onChange={v=>updateProfile(x,v)}/>)}<div className="admin-section-heading with-action"><div><h2>Competencias</h2><p>Edita las áreas que aparecen en portada y en Sobre mí.</p></div><button className="button button-outline" onClick={()=>mutate(d=>d.skills.push(emptyI18n()))}><Plus size={15}/> Añadir</button></div>{data.skills.map((skill,i)=><div className="skill-editor-row" key={i}><LocalField label={`Competencia ${i+1}`} value={skill} onChange={v=>mutate(d=>d.skills[i]=v)}/><button className="danger-text" onClick={()=>mutate(d=>d.skills.splice(i,1))}>Eliminar</button></div>)}</>}
- {active==='projects'&&<><div className="admin-section-heading with-action"><div><h2>Proyectos / casos de estudio</h2><p>Agrega casos, cambia el orden, asigna recursos y define su publicación.</p></div><button className="button button-dark" onClick={()=>mutate(d=>d.projects.unshift(defaultProject()))}><Plus size={16}/> Agregar proyecto</button></div>{data.projects.map((pr,i)=><details className="admin-accordion" key={pr.id} open={i===0?undefined:undefined}><summary><span><strong>{t(pr.title,'es')||'Nuevo proyecto'}</strong><small>/{pr.slug}</small></span><span>{pr.published?'Publicado':'Borrador'} <span aria-hidden="true">⌄</span></span></summary><div className="accordion-body"><div className="admin-order"><button type="button" disabled={i===0} onClick={()=>moveIndex('projects',i,-1)}>↑ Subir</button><button type="button" disabled={i===data.projects.length-1} onClick={()=>moveIndex('projects',i,1)}>↓ Bajar</button></div><div className="admin-input-grid"><Field label="Slug (URL, único)" value={pr.slug} onChange={v=>updateProject(pr.id,p=>p.slug=v.toLowerCase().replace(/[^a-z0-9-]/g,'-'))}/><Field label="Año" value={pr.year} onChange={v=>updateProject(pr.id,p=>p.year=v)}/><Field label="Imagen de portada (URL)" value={pr.cover} onChange={v=>updateProject(pr.id,p=>p.cover=v)}/><Field label="Etiquetas (separadas por comas)" value={pr.tags.join(', ')} onChange={v=>updateProject(pr.id,p=>p.tags=v.split(',').map(v=>v.trim()).filter(Boolean))}/></div><label className="editor-field"><span className="editor-label">Categoría</span><select value={pr.category} onChange={e=>updateProject(pr.id,p=>p.category=e.target.value as Project['category'])}><option value="product">Producto</option><option value="engineering">Ingeniería</option><option value="ai">IA aplicada</option></select></label><div className="admin-checkbox-row"><label className="admin-checkbox"><input type="checkbox" checked={pr.published} onChange={e=>updateProject(pr.id,p=>p.published=e.target.checked)}/> Visible en web</label><label className="admin-checkbox"><input type="checkbox" checked={pr.featured} onChange={e=>updateProject(pr.id,p=>p.featured=e.target.checked)}/> Destacado</label></div>{(['title','summary','problem','role','approach','outcome','learnings'] as const).map(key=><LocalField key={key} label={key} value={pr[key]} large={key!=='title'} onChange={v=>updateProject(pr.id,p=>p[key]=v)}/>)}<div className="resource-association"><b>Recursos vinculados</b>{data.media.map(m=><label key={m.id}><input type="checkbox" checked={pr.mediaIds.includes(m.id)} onChange={e=>updateProject(pr.id,p=>p.mediaIds=e.target.checked?[...p.mediaIds,m.id]:p.mediaIds.filter(i=>i!==m.id))}/>{t(m.title,'es')||m.id}</label>)}</div><button className="danger-text" onClick={()=>{if(confirm('¿Eliminar este proyecto del borrador?'))mutate(d=>{d.projects=d.projects.filter(p=>p.id!==pr.id)})}}><Trash2 size={15}/> Eliminar proyecto</button></div></details>)}</>}
- {active==='experience'&&<><div className="admin-section-heading with-action"><div><h2>Experiencia laboral</h2><p>Actualiza puestos, períodos y responsabilidades.</p></div><button className="button button-dark" onClick={()=>mutate(d=>d.experience.unshift(defaultExperience()))}><Plus size={16}/> Agregar experiencia</button></div>{data.experience.map((ex,i)=><details className="admin-accordion" key={ex.id}><summary><span><strong>{ex.company}</strong><small>{t(ex.position,'es')}</small></span><span>#{i+1} ⌄</span></summary><div className="accordion-body"><div className="admin-order"><button type="button" disabled={i===0} onClick={()=>moveIndex('experience',i,-1)}>↑ Subir</button><button type="button" disabled={i===data.experience.length-1} onClick={()=>moveIndex('experience',i,1)}>↓ Bajar</button></div><Field label="Empresa" value={ex.company} onChange={v=>updateExperience(ex.id,e=>e.company=v)}/>{(['date','position','description'] as const).map(key=><LocalField key={key} label={key} value={ex[key]} large={key==='description'} onChange={v=>updateExperience(ex.id,e=>e[key]=v)}/>)}<b>Logros / contribuciones</b>{ex.highlights.map((h,j)=><div key={j} className="admin-highlight"><LocalField label={`Punto ${j+1}`} value={h} large onChange={v=>updateExperience(ex.id,e=>e.highlights[j]=v)}/><button className="danger-text" onClick={()=>updateExperience(ex.id,e=>e.highlights.splice(j,1))}>Eliminar</button></div>)}<button className="button button-outline" onClick={()=>updateExperience(ex.id,e=>e.highlights.push(emptyI18n()))}><Plus size={15}/> Agregar punto</button><button className="danger-text" onClick={()=>{if(confirm('¿Eliminar experiencia?'))mutate(d=>d.experience=d.experience.filter(e=>e.id!==ex.id))}}><Trash2 size={15}/> Eliminar experiencia</button></div></details>)}</>}
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useBlocker, useNavigate } from "react-router-dom";
+import {
+  onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  type User,
+} from "firebase/auth";
+import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
+import {
+  ArrowDownToLine,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Eye,
+  FileImage,
+  Globe,
+  GraduationCap,
+  Layers3,
+  LoaderCircle,
+  LogIn,
+  LogOut,
+  RotateCcw,
+  Save,
+  ShieldCheck,
+  Upload,
+  UserRound,
+  BriefcaseBusiness,
+  Search,
+  Send,
+} from "lucide-react";
+import {
+  demoContent,
+  t,
+  toPublishedContent,
+  type Locale,
+  type PortfolioContent,
+} from "@portfolio/content";
+import { auth, configured, storage } from "../lib/adminFirebase";
+import {
+  loadDraft,
+  publish,
+  restoreDemo,
+  saveDraft,
+  validateContent,
+} from "../lib/repository";
+import { safeUrl } from "../lib/youtube";
+import { errorMessage } from "../lib/errors";
+import { usePortfolio } from "../hooks/usePortfolio";
+import { Dialog, Notice, PageLoader, words } from "../components/UI";
+import {
+  EducationEditor,
+  ExperienceEditor,
+  ProfileEditor,
+  ProjectsEditor,
+  ResourcesEditor,
+  SeoEditor,
+  type DeleteRequest,
+  type EditorSectionId,
+  type MutateContent,
+} from "../components/admin/Editors";
+import { PrivatePreview } from "../components/admin/Preview";
 
- {active==='education'&&<><div className="admin-section-heading with-action"><div><h2>Formación académica</h2><p>Institución, título y fechas en ambos idiomas.</p></div><button className="button button-dark" onClick={()=>mutate(d=>d.education.push(defaultEducation()))}><Plus size={16}/> Añadir estudio</button></div>{data.education.map((ed,i)=><div className="admin-education" key={ed.id}><Field label={`Institución ${i+1}`} value={ed.institution} onChange={v=>mutate(d=>d.education[i].institution=v)}/><LocalField label="Título / grado" value={ed.degree} onChange={v=>mutate(d=>d.education[i].degree=v)}/><LocalField label="Fechas" value={ed.date} onChange={v=>mutate(d=>d.education[i].date=v)}/><button className="danger-text" onClick={()=>mutate(d=>d.education.splice(i,1))}>Eliminar estudio</button></div>)}</>}
- {active==='media'&&<><div className="admin-section-heading with-action"><div><h2>Biblioteca de recursos</h2><p>Imágenes y PDF en Firebase Storage; videos de YouTube incrustados y otros enlaces externos en una pestaña nueva.</p></div><button className="button button-dark" onClick={()=>mutate(d=>d.media.unshift(defaultAsset()))}><Plus size={16}/> Agregar recurso</button></div>{data.media.map(m=><details className="admin-accordion" key={m.id}><summary><span><strong>{t(m.title,'es')||'Nuevo recurso'}</strong><small>{m.kind} · {m.id.slice(0,10)}</small></span><span>⌄</span></summary><div className="accordion-body"><label className="editor-field"><span className="editor-label">Tipo de recurso</span><select value={m.kind} onChange={e=>updateMedia(m.id,x=>x.kind=e.target.value as AssetType)}>{(['image','video','document','link'] as const).map(v=><option value={v} key={v}>{v}</option>)}</select></label><Field label="URL de recurso / video" value={m.url} onChange={v=>updateMedia(m.id,x=>x.url=v)}/><Field label="Proyecto asociado (ID opcional)" value={m.projectId} onChange={v=>updateMedia(m.id,x=>x.projectId=v)}/><LocalField label="Nombre del recurso" value={m.title} onChange={v=>updateMedia(m.id,x=>x.title=v)}/><LocalField label="Alt / descripción accesible" value={m.alt} onChange={v=>updateMedia(m.id,x=>x.alt=v)} large/>{(m.kind==='image'||m.kind==='document')&&<label className="upload-control"><CloudUpload size={20}/>{uploading?'Subiendo...':'Seleccionar imagen o PDF para Firebase Storage'}<input type="file" disabled={uploading} accept="image/png,image/jpeg,image/webp,image/gif,image/avif,application/pdf" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void handleFile(f,m.id);e.target.value=''}}/></label>}{m.kind==='image'&&m.url&&<img className="asset-preview" src={m.url} alt={t(m.alt,'es')}/>}<button className="danger-text" onClick={()=>{if(confirm('¿Eliminar este recurso?'))mutate(d=>{d.media=d.media.filter(x=>x.id!==m.id);d.projects.forEach(p=>p.mediaIds=p.mediaIds.filter(i=>i!==m.id))})}}><Trash2 size={15}/> Eliminar recurso de biblioteca (no del Storage)</button></div></details>)}</>}
- {active==='seo'&&<><div className="admin-section-heading"><h2>Metadatos y visibilidad</h2><p>SEO bilingüe, previews sociales y etiquetas descriptivas.</p></div>{(['title','description','keywords'] as const).map(key=><LocalField key={key} label={`SEO · ${key}`} value={data.seo[key]} large={key!=='title'} onChange={v=>mutate(d=>d.seo[key]=v)}/>)}<Field label="Social cover / og:image URL" value={data.seo.socialImage} onChange={v=>mutate(d=>d.seo.socialImage=v)}/><div className="seo-note"><b>Importante sobre SEO estático</b><p>El contenido editado en Firestore se refleja inmediatamente para personas que usan la web, pero los robots sociales pueden mostrar metadatos de la última compilación. Exporta JSON, actualiza los datos de compilación y vuelve a desplegar para sincronizar previews y páginas indexables.</p></div></>}
- </div></div>
- <div className="admin-savebar"><div><span>{configured?'Firebase conectado':'Modo local / demo'}</span><small>{data.updatedAt?`Última edición: ${data.updatedAt}`:'Contenido de ejemplo'}</small></div><div className="savebar-actions">{!configured&&<button className="button button-outline" onClick={()=>{if(confirm('¿Restaurar datos demo?')){restoreDemo();setData(structuredClone(demoContent));refresh();}}}><RotateCcw size={15}/> Restaurar demo</button>}<button className="button button-outline" disabled={busy} onClick={()=>action('draft')}><Save size={16}/> Guardar borrador</button><button className="button button-dark" disabled={busy} onClick={()=>action('publish')}><Eye size={16}/> {busy?'Guardando...':'Publicar cambios'}</button></div></div>
- </div></div>;
+const fingerprint = (data: PortfolioContent) =>
+  JSON.stringify({ ...data, updatedAt: undefined });
+type LoadState = "loading" | "signedout" | "ready" | "denied" | "error";
+type Busy = "save" | "publish" | "upload" | "signin" | "import" | null;
+type Confirmation = {
+  title: string;
+  description: string;
+  label: string;
+  action: () => void;
+  danger?: boolean;
+};
+export default function Admin() {
+  const { locale, content, hasContent, refresh } = usePortfolio(),
+    navigate = useNavigate();
+  const w = useCallback(
+    (es: string, en: string) => words(locale, es, en),
+    [locale],
+  );
+  const [user, setUser] = useState<User | null>(null),
+    [authReady, setAuthReady] = useState(!configured);
+  const [data, setData] = useState<PortfolioContent | null>(null),
+    [loadState, setLoadState] = useState<LoadState>("loading"),
+    [attempt, setAttempt] = useState(0);
+  const [active, setActive] = useState<EditorSectionId>("profile"),
+    [language, setLanguage] = useState<Locale>(locale);
+  const [savedHash, setSavedHash] = useState(""),
+    [publishedHash, setPublishedHash] = useState<string | null>(null);
+  const [busy, setBusy] = useState<Busy>(null),
+    [upload, setUpload] = useState<{ id: string; progress: number } | null>(
+      null,
+    );
+  const [error, setError] = useState(""),
+    [message, setMessage] = useState(""),
+    [preview, setPreview] = useState(false),
+    [publishReview, setPublishReview] = useState(false),
+    [confirm, setConfirm] = useState<Confirmation | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null),
+    errorRef = useRef<HTMLDivElement>(null);
+  const projected = useMemo(
+    () => (data ? toPublishedContent(data) : null),
+    [data],
+  );
+  const dirty = Boolean(data && fingerprint(data) !== savedHash),
+    publicChanges = Boolean(
+      projected && fingerprint(projected) !== publishedHash,
+    );
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      loadState === "ready" &&
+      (dirty || Boolean(busy)) &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        currentLocation.search !== nextLocation.search ||
+        currentLocation.hash !== nextLocation.hash),
+  );
+  useEffect(() => {
+    document.title = w(
+      "Editor de contenido · Portafolio",
+      "Content editor · Portfolio",
+    );
+    document.documentElement.lang = locale;
+  }, [locale, w]);
+  useEffect(() => {
+    if (!auth) return;
+    return onAuthStateChanged(
+      auth,
+      (next) => {
+        setUser(next);
+        setAuthReady(true);
+      },
+      () => {
+        setAuthReady(true);
+        setLoadState("error");
+      },
+    );
+  }, []);
+  useEffect(() => {
+    if (!authReady) return;
+    setData(null);
+    setPreview(false);
+    setPublishReview(false);
+    setConfirm(null);
+    setError("");
+    setMessage("");
+    setSavedHash("");
+    if (configured && !user) {
+      setLoadState("signedout");
+      return;
+    }
+    let current = true;
+    setLoadState("loading");
+    loadDraft()
+      .then((draft) => {
+        if (current) {
+          setData(draft);
+          setSavedHash(fingerprint(draft));
+          setLoadState("ready");
+        }
+      })
+      .catch((reason) => {
+        if (current) {
+          setLoadState(
+            /permission-denied/.test(String(reason?.code)) ? "denied" : "error",
+          );
+          setError(errorMessage(reason, locale));
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [authReady, user?.uid, attempt, locale]);
+  useEffect(() => {
+    if (hasContent) setPublishedHash(fingerprint(toPublishedContent(content)));
+  }, [content, hasContent]);
+  useEffect(() => {
+    const handle = (event: BeforeUnloadEvent) => {
+      if (dirty || busy) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handle);
+    return () => window.removeEventListener("beforeunload", handle);
+  }, [dirty, busy]);
+  useEffect(() => {
+    if (error)
+      errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
+  const mutate: MutateContent = (operation) => {
+    setData((previous) => {
+      if (!previous) return previous;
+      const next = structuredClone(previous);
+      operation(next);
+      return next;
+    });
+    setMessage("");
+    setError("");
+  };
+  const requestDelete: DeleteRequest = (name, operation) =>
+    setConfirm({
+      title: w("¿Quitar este contenido?", "Remove this content?"),
+      description: w(
+        `Se quitará “${name}” del borrador. Revisa los cambios antes de publicar.`,
+        `“${name}” will be removed from the draft. Review changes before publishing.`,
+      ),
+      label: w("Quitar del borrador", "Remove from draft"),
+      action: operation,
+      danger: true,
+    });
+  async function login() {
+    if (!auth) return;
+    setBusy("signin");
+    setError("");
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      await signInWithPopup(auth, provider);
+    } catch (reason) {
+      setError(errorMessage(reason, locale));
+    } finally {
+      setBusy(null);
+    }
+  }
+  function logout() {
+    const action = () => {
+      if (auth)
+        void signOut(auth).catch((reason) =>
+          setError(errorMessage(reason, locale)),
+        );
+    };
+    if (dirty)
+      setConfirm({
+        title: w("Hay cambios sin guardar", "You have unsaved changes"),
+        description: w(
+          "Si sales ahora, perderás las ediciones que no guardaste.",
+          "If you sign out now, unsaved edits will be lost.",
+        ),
+        label: w("Descartar y salir", "Discard and sign out"),
+        action,
+        danger: true,
+      });
+    else action();
+  }
+  async function save(kind: "save" | "publish") {
+    if (!data || busy) return;
+    setBusy(kind);
+    setError("");
+    setMessage("");
+    try {
+      const saved =
+        kind === "save" ? await saveDraft(data) : await publish(data);
+      setData(saved);
+      setSavedHash(fingerprint(saved));
+      if (kind === "publish") {
+        setPublishedHash(fingerprint(toPublishedContent(saved)));
+        setPublishReview(false);
+        refresh();
+      }
+      setMessage(
+        kind === "save"
+          ? w(
+              "Borrador guardado. Puedes seguir editando antes de publicar.",
+              "Draft saved. You can keep editing before publishing.",
+            )
+          : configured
+            ? w(
+                "Tu contenido ya está publicado.",
+                "Your content is now published.",
+              )
+            : w(
+                "Contenido publicado en este navegador.",
+                "Content published in this browser.",
+              ),
+      );
+    } catch (reason) {
+      setError(errorMessage(reason, locale));
+    } finally {
+      setBusy(null);
+    }
+  }
+  async function handleFile(file: File, id: string, purpose?: "poster") {
+    if (busy) return;
+    if (!storage) {
+      setError(
+        w(
+          "Para subir archivos, conecta Firebase. En modo local puedes usar una URL o un archivo en /assets/.",
+          "Connect Firebase to upload files. In local mode, use a URL or a file in /assets/.",
+        ),
+      );
+      return;
+    }
+    const isVideo = file.type === "video/mp4" && purpose !== "poster";
+    if (file.size >= (isVideo ? 100 : 10) * 1024 * 1024) {
+      setError(
+        w(
+          isVideo ? "El vídeo debe pesar menos de 100 MB." : "El archivo debe pesar menos de 10 MB.",
+          isVideo ? "The video must be smaller than 100 MB." : "The file must be smaller than 10 MB.",
+        ),
+      );
+      return;
+    }
+    if (
+      ![
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif",
+        "image/avif",
+        "application/pdf",
+        "video/mp4",
+      ].includes(file.type)
+    ) {
+      setError(
+        w(
+          "Usa una imagen, PDF o vídeo MP4 válido.",
+          "Use a valid image, PDF or MP4 video.",
+        ),
+      );
+      return;
+    }
+    setBusy("upload");
+    setUpload({ id, progress: 0 });
+    setError("");
+    setMessage("");
+    try {
+      const path = `portfolio/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+      const task = uploadBytesResumable(ref(storage, path), file, {
+        contentType: file.type,
+      });
+      await new Promise<void>((resolve, reject) =>
+        task.on(
+          "state_changed",
+          (snapshot) =>
+            setUpload({
+              id,
+              progress: Math.round(
+                (snapshot.bytesTransferred / snapshot.totalBytes) * 100,
+              ),
+            }),
+          reject,
+          () => resolve(),
+        ),
+      );
+      const url = await getDownloadURL(task.snapshot.ref);
+      mutate((draft) => {
+        const asset = draft.media.find((item) => item.id === id);
+        if (asset) {
+          if (purpose === "poster") asset.posterUrl = url;
+          else {
+            asset.url = url;
+            asset.kind = file.type === "application/pdf" ? "document" : isVideo ? "video" : "image";
+          }
+        }
+      });
+      setMessage(
+        w(
+          "Archivo subido. Guarda el borrador y vincúlalo a un proyecto para publicarlo. Los enlaces usados en portada, perfil o SEO también serán públicos.",
+          "File uploaded. Save the draft and link it to a project to publish it. Links used in a cover, profile or SEO also become public.",
+        ),
+      );
+    } catch (reason) {
+      setError(errorMessage(reason, locale));
+    } finally {
+      setBusy(null);
+      setUpload(null);
+    }
+  }
+  async function importFile(file?: File) {
+    if (!file || busy) return;
+    setBusy("import");
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("content/invalid");
+      const candidate: unknown = JSON.parse(await file.text());
+      if (!validateContent(candidate)) throw new Error("content/invalid");
+      setConfirm({
+        title: w(
+          "¿Reemplazar el contenido del editor?",
+          "Replace the editor content?",
+        ),
+        description: w(
+          "El archivo reemplazará las ediciones actuales. Luego podrás revisarlo, guardar el borrador y decidir cuándo publicar.",
+          "The file will replace your current edits. You can review it, save a draft and decide when to publish.",
+        ),
+        label: w("Importar contenido", "Import content"),
+        action: () => {
+          setData(candidate);
+          setMessage(
+            w(
+              "Contenido importado. Revisa ambos idiomas antes de guardar.",
+              "Content imported. Review both languages before saving.",
+            ),
+          );
+          setError("");
+        },
+      });
+    } catch {
+      setError(
+        w(
+          "No se pudo importar el archivo. Usa un JSON de portafolio válido con los campos ES y EN.",
+          "The file could not be imported. Use a valid portfolio JSON with ES and EN fields.",
+        ),
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+  function exportFile() {
+    if (!data) return;
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `portfolio-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function reviewPublication() {
+    if (!data || !projected) return;
+    if (
+      !data.profile.heroTitle.es.trim() ||
+      !data.profile.heroTitle.en.trim() ||
+      !data.seo.title.es.trim() ||
+      !data.seo.title.en.trim()
+    ) {
+      setError(
+        w(
+          "Completa el titular de portada y el título SEO en Español e Inglés antes de publicar.",
+          "Complete the homepage headline and SEO title in Spanish and English before publishing.",
+        ),
+      );
+      return;
+    }
+    const slugs = projected.projects.map((project) => project.slug);
+    if (
+      new Set(slugs).size !== slugs.length ||
+      projected.projects.some(
+        (project) =>
+          !project.slug.trim() ||
+          !project.title.es.trim() ||
+          !project.title.en.trim(),
+      )
+    ) {
+      setError(
+        w(
+          "Los proyectos incluidos necesitan un nombre en ambos idiomas y una dirección única.",
+          "Included projects need a title in both languages and a unique address.",
+        ),
+      );
+      return;
+    }
+    const urls = [
+      ...projected.media.map((item) => item.url),
+      ...projected.projects.map((item) => item.cover),
+      data.profile.portraitUrl,
+      data.profile.resumeUrl,
+      data.profile.linkedin,
+      data.profile.github,
+      data.seo.socialImage,
+    ];
+    if (urls.some((url) => url.trim() && !safeUrl(url))) {
+      setError(
+        w(
+          "Hay una URL no válida en los recursos incluidos, portadas, perfil o SEO. Usa https:// o /assets/archivo.",
+          "There is an invalid URL in the included resources, covers, profile or SEO. Use https:// or /assets/file.",
+        ),
+      );
+      return;
+    }
+    setError("");
+    setPublishReview(true);
+  }
+  const sections = [
+    { id: "profile", label: w("Perfil", "Profile"), icon: UserRound },
+    { id: "projects", label: w("Proyectos", "Projects"), icon: Layers3 },
+    {
+      id: "experience",
+      label: w("Experiencia", "Experience"),
+      icon: BriefcaseBusiness,
+    },
+    {
+      id: "education",
+      label: w("Formación", "Education"),
+      icon: GraduationCap,
+    },
+    { id: "media", label: w("Recursos", "Resources"), icon: FileImage },
+    { id: "seo", label: w("SEO y enlaces", "SEO and links"), icon: Search },
+  ] as const;
+  const current = sections.find((item) => item.id === active)!;
+  const working = Boolean(busy);
+  const status = dirty
+    ? w("Cambios sin guardar", "Unsaved changes")
+    : data?.updatedAt
+      ? publicChanges
+        ? w("Borrador guardado", "Draft saved")
+        : w("Publicado", "Published")
+      : w("Borrador inicial", "Initial draft");
+  const editorProps = data
+    ? { data, locale, language, mutate, requestDelete }
+    : null;
+  const stateScreen = loadState !== "ready" || !data;
+  return (
+    <div className="admin-app">
+      <header className="admin-topbar">
+        <div className="admin-topbar-inner">
+          <button
+            type="button"
+            className="admin-brand"
+            onClick={() => navigate(`/${locale}`)}
+            aria-label={w("Volver al portafolio", "Back to portfolio")}
+          >
+            <span className="admin-brand-icon">
+              <Layers3 size={21} />
+            </span>
+            <span>
+              Content Studio
+              <small>
+                {w("Tu portafolio, bajo control", "Your portfolio, in focus")}
+              </small>
+            </span>
+          </button>
+          <div className="admin-topbar-actions">
+            <button
+              className="button button-small button-ghost"
+              onClick={() => navigate(`/${locale}`)}
+              disabled={working}
+            >
+              <ArrowLeft size={17} />
+              <span>{w("Ver web", "View site")}</span>
+            </button>
+            {user && (
+              <button
+                className="button button-small button-secondary"
+                onClick={logout}
+                disabled={working}
+              >
+                <LogOut size={16} />
+                <span>{w("Salir", "Sign out")}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+      <main
+        id="main-content"
+        className={stateScreen ? "admin-state-main" : "admin-workspace"}
+      >
+        {!authReady || loadState === "loading" ? (
+          <PageLoader
+            label={w("Preparando tu editor", "Preparing your editor")}
+          />
+        ) : stateScreen ? (
+          <div className="admin-access-card">
+            <div className="access-symbol">
+              <ShieldCheck size={32} />
+            </div>
+            <span className="eyebrow">CONTENT STUDIO</span>
+            <h1>
+              {loadState === "signedout"
+                ? w(
+                    "Un espacio para tu próxima historia.",
+                    "A space for your next story.",
+                  )
+                : loadState === "denied"
+                  ? w(
+                      "Esta cuenta no tiene acceso.",
+                      "This account doesn’t have access.",
+                    )
+                  : w(
+                      "No pudimos abrir el borrador.",
+                      "We couldn’t open your draft.",
+                    )}
+            </h1>
+            <p>
+              {loadState === "signedout"
+                ? w(
+                    "Entra con la cuenta de Google autorizada para editar y publicar tu portafolio.",
+                    "Sign in with the authorized Google account to edit and publish your portfolio.",
+                  )
+                : loadState === "denied"
+                  ? w(
+                      "Usa la cuenta administradora. Iniciar sesión con Google no concede permisos de edición por sí solo.",
+                      "Use the administrator account. Signing in with Google does not automatically grant editing access.",
+                    )
+                  : w(
+                      "Tu contenido no ha sido reemplazado. Revisa tu conexión y vuelve a intentarlo.",
+                      "Your content has not been replaced. Check your connection and try again.",
+                    )}
+            </p>
+            {user && (
+              <div className="signed-in-user">
+                <UserRound size={18} />
+                <span>{user.email}</span>
+              </div>
+            )}
+            {error && <Notice tone="error">{error}</Notice>}
+            <div className="access-actions">
+              {loadState !== "signedout" && (
+                <button
+                  className="button button-secondary"
+                  onClick={() => setAttempt((value) => value + 1)}
+                  disabled={working}
+                >
+                  <RotateCcw size={17} />
+                  {w("Reintentar", "Try again")}
+                </button>
+              )}
+              <button
+                className="button button-primary"
+                onClick={() => void login()}
+                disabled={working}
+              >
+                {busy === "signin" ? (
+                  <LoaderCircle className="spin" size={19} />
+                ) : (
+                  <LogIn size={19} />
+                )}{" "}
+                {user
+                  ? w("Usar otra cuenta", "Use another account")
+                  : w("Continuar con Google", "Continue with Google")}
+              </button>
+            </div>
+            {user && loadState === "denied" && (
+              <details className="access-details">
+                <summary>
+                  {w(
+                    "Datos para configurar el acceso",
+                    "Access configuration details",
+                  )}
+                </summary>
+                <p>
+                  {w(
+                    "El administrador del proyecto debe autorizar este UID en las reglas de Firestore y Storage.",
+                    "The project administrator must authorize this UID in the Firestore and Storage rules.",
+                  )}
+                </p>
+                <code>{user.uid}</code>
+              </details>
+            )}
+            <Link className="text-link" to={`/${locale}`}>
+              {w("Volver al portafolio", "Back to portfolio")}
+              <ArrowRight size={17} />
+            </Link>
+          </div>
+        ) : (
+          <>
+            <aside className="admin-sidebar">
+              <span className="eyebrow">{w("CONTENIDO", "CONTENT")}</span>
+              <nav aria-label={w("Secciones del editor", "Editor sections")}>
+                {sections.map((section) => (
+                  <button
+                    type="button"
+                    key={section.id}
+                    className={active === section.id ? "active" : ""}
+                    aria-current={active === section.id ? "page" : undefined}
+                    onClick={() => {
+                      setActive(section.id);
+                      window.scrollTo({ top: 0, behavior: "instant" });
+                    }}
+                    disabled={working}
+                  >
+                    <section.icon size={20} />
+                    <span>{section.label}</span>
+                    {section.id === "projects" && (
+                      <small>{data.projects.length}</small>
+                    )}
+                    {section.id === "media" && (
+                      <small>{data.media.length}</small>
+                    )}
+                  </button>
+                ))}
+              </nav>
+              <div className="sidebar-note">
+                <ShieldCheck size={21} />
+                <strong>
+                  {configured
+                    ? w("Borrador privado", "Private draft")
+                    : w("Edición local", "Local editing")}
+                </strong>
+                <p>
+                  {configured
+                    ? w(
+                        "Tú decides qué se publica y cuándo.",
+                        "You decide what goes live and when.",
+                      )
+                    : w(
+                        "Los cambios se guardan sólo en este navegador.",
+                        "Changes are saved only in this browser.",
+                      )}
+                </p>
+              </div>
+              {user && (
+                <div className="sidebar-user">
+                  <UserRound size={18} />
+                  <span>{user.email}</span>
+                </div>
+              )}
+            </aside>
+            <div className="admin-main">
+              <div className="editor-page-heading">
+                <div>
+                  <span className="eyebrow">
+                    {w("TU PORTAFOLIO", "YOUR PORTFOLIO")}
+                  </span>
+                  <h1>{current.label}</h1>
+                  <p>
+                    {w(
+                      "Edita con calma. Publica con intención.",
+                      "Edit thoughtfully. Publish with purpose.",
+                    )}
+                  </p>
+                </div>
+                <div className="editor-tools">
+                  <button
+                    className="button button-small button-secondary"
+                    onClick={exportFile}
+                    disabled={working}
+                  >
+                    <ArrowDownToLine size={16} />
+                    {w("Exportar", "Export")}
+                  </button>
+                  <button
+                    className="button button-small button-secondary"
+                    onClick={() => inputRef.current?.click()}
+                    disabled={working}
+                  >
+                    <Upload size={16} />
+                    {w("Importar", "Import")}
+                  </button>
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    accept="application/json"
+                    className="visually-hidden"
+                    tabIndex={-1}
+                    onChange={(event) => {
+                      void importFile(event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="editor-mobile-section">
+                <label htmlFor="editor-section">
+                  {w("Sección del editor", "Editor section")}
+                </label>
+                <select
+                  id="editor-section"
+                  value={active}
+                  disabled={working}
+                  onChange={(event) =>
+                    setActive(event.target.value as EditorSectionId)
+                  }
+                >
+                  {sections.map((section) => (
+                    <option key={section.id} value={section.id}>
+                      {section.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {!configured && (
+                <Notice>
+                  {w(
+                    "Modo local: guarda o publica para revisar en este navegador. Exporta el JSON para conservar una copia.",
+                    "Local mode: save or publish to review in this browser. Export JSON to keep a copy.",
+                  )}
+                </Notice>
+              )}
+              {error && (
+                <div ref={errorRef}>
+                  <Notice tone="error">{error}</Notice>
+                </div>
+              )}
+              {message && <Notice tone="success">{message}</Notice>}
+              <div className="editor-language-bar">
+                <div>
+                  <Globe size={18} />
+                  <span>{w("Idioma del contenido", "Content language")}</span>
+                </div>
+                <div
+                  className="language-tabs"
+                  role="group"
+                  aria-label={w("Idioma del contenido", "Content language")}
+                >
+                  {(["es", "en"] as const).map((lang) => (
+                    <button
+                      type="button"
+                      key={lang}
+                      aria-pressed={language === lang}
+                      onClick={() => setLanguage(lang)}
+                      disabled={working}
+                    >
+                      {lang === "es" ? "Español" : "English"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <section className="editor-surface" aria-label={current.label}>
+                <fieldset className="editor-fieldset" disabled={working}>
+                  {editorProps && (
+                    <>
+                      {active === "profile" && (
+                        <ProfileEditor {...editorProps} />
+                      )}{" "}
+                      {active === "projects" && (
+                        <ProjectsEditor {...editorProps} />
+                      )}{" "}
+                      {active === "experience" && (
+                        <ExperienceEditor {...editorProps} />
+                      )}{" "}
+                      {active === "education" && (
+                        <EducationEditor {...editorProps} />
+                      )}{" "}
+                      {active === "media" && (
+                        <ResourcesEditor
+                          {...editorProps}
+                          upload={upload}
+                          onFile={(file, id, purpose) => void handleFile(file, id, purpose)}
+                        />
+                      )}{" "}
+                      {active === "seo" && <SeoEditor {...editorProps} />}
+                    </>
+                  )}
+                </fieldset>
+              </section>
+              {!configured && (
+                <button
+                  className="button button-ghost local-reset"
+                  onClick={() =>
+                    setConfirm({
+                      title: w(
+                        "¿Restaurar los datos de ejemplo?",
+                        "Restore sample content?",
+                      ),
+                      description: w(
+                        "Se reemplazarán el borrador y la publicación guardados en este navegador.",
+                        "This replaces the draft and published content saved in this browser.",
+                      ),
+                      label: w("Restaurar ejemplo", "Restore sample"),
+                      danger: true,
+                      action: () => {
+                        restoreDemo();
+                        const initial = structuredClone(demoContent);
+                        setData(initial);
+                        setSavedHash(fingerprint(initial));
+                        refresh();
+                      },
+                    })
+                  }
+                  disabled={working}
+                >
+                  <RotateCcw size={16} />
+                  {w(
+                    "Restaurar contenido de ejemplo",
+                    "Restore sample content",
+                  )}
+                </button>
+              )}
+              <footer className="editor-savebar">
+                <div
+                  className={`save-status ${dirty ? "is-dirty" : ""}`}
+                  role="status"
+                >
+                  {working ? (
+                    <LoaderCircle className="spin" size={18} />
+                  ) : (
+                    <Check size={18} />
+                  )}
+                  <span>
+                    <strong>
+                      {busy === "upload"
+                        ? `${w("Subiendo archivo", "Uploading file")} ${upload?.progress || 0}%`
+                        : status}
+                    </strong>
+                    <small>
+                      {data.updatedAt
+                        ? `${w("Último guardado", "Last saved")}: ${new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(data.updatedAt))}`
+                        : w(
+                            "Revisa las dos versiones de idioma antes de publicar.",
+                            "Review both language versions before publishing.",
+                          )}
+                    </small>
+                  </span>
+                </div>
+                <div className="save-actions">
+                  <button
+                    className="button button-secondary preview-button"
+                    disabled={working}
+                    onClick={() => setPreview(true)}
+                  >
+                    <Eye size={18} />
+                    {w("Vista previa", "Preview")}
+                  </button>
+                  <button
+                    className="button button-secondary"
+                    disabled={working || !dirty}
+                    onClick={() => void save("save")}
+                  >
+                    {busy === "save" ? (
+                      <LoaderCircle className="spin" size={18} />
+                    ) : (
+                      <Save size={18} />
+                    )}{" "}
+                    {busy === "save"
+                      ? w("Guardando…", "Saving…")
+                      : w("Guardar borrador", "Save draft")}
+                  </button>
+                  <button
+                    className="button button-primary"
+                    disabled={working || !publicChanges}
+                    onClick={reviewPublication}
+                  >
+                    <Send size={17} />
+                    {w("Publicar", "Publish")}
+                  </button>
+                </div>
+              </footer>
+            </div>
+          </>
+        )}
+      </main>
+      {preview && projected && loadState === "ready" && (
+        <PrivatePreview
+          content={projected}
+          locale={language}
+          onClose={() => setPreview(false)}
+        />
+      )}
+      {publishReview && projected && data && (
+        <Dialog
+          title={w("Revisar publicación", "Review publication")}
+          onClose={() => setPublishReview(false)}
+          locked={busy === "publish"}
+          footer={
+            <>
+              <button
+                className="button button-secondary"
+                disabled={working}
+                onClick={() => setPublishReview(false)}
+              >
+                {w("Seguir editando", "Keep editing")}
+              </button>
+              <button
+                className="button button-primary"
+                disabled={working}
+                onClick={() => void save("publish")}
+              >
+                {busy === "publish" ? (
+                  <LoaderCircle className="spin" size={18} />
+                ) : (
+                  <Send size={18} />
+                )}{" "}
+                {busy === "publish"
+                  ? w("Publicando…", "Publishing…")
+                  : w("Confirmar publicación", "Confirm publication")}
+              </button>
+            </>
+          }
+        >
+          <p>
+            {configured
+              ? w(
+                  "Estos cambios serán visibles para todas las personas que visiten tu portafolio.",
+                  "These changes will be visible to everyone who visits your portfolio.",
+                )
+              : w(
+                  "La publicación se guardará sólo en este navegador.",
+                  "The published version will be saved only in this browser.",
+                )}
+          </p>
+          <div className="publication-summary">
+            <div>
+              <strong>{projected.projects.length}</strong>
+              <span>{w("proyectos incluidos", "included projects")}</span>
+            </div>
+            <div>
+              <strong>{projected.media.length}</strong>
+              <span>{w("recursos vinculados", "linked resources")}</span>
+            </div>
+          </div>
+          <ul className="publication-list">
+            {projected.projects.map((project) => (
+              <li key={project.id}>
+                <Check size={17} />
+                {t(project.title, language)}
+              </li>
+            ))}
+          </ul>
+          {data.projects.length > projected.projects.length && (
+            <p className="field-hint">
+              {data.projects.length - projected.projects.length}{" "}
+              {w(
+                "proyectos permanecerán en el borrador privado.",
+                "projects will remain in the private draft.",
+              )}
+            </p>
+          )}
+          <div className="editor-info">
+            <strong>{w("También se publican", "Also included")}</strong>
+            <p>
+              {w(
+                "Perfil, experiencia, formación, habilidades y SEO. Los enlaces de archivos compartidos previamente pueden seguir funcionando hasta que los revoques.",
+                "Profile, experience, education, skills and SEO. Previously shared file links may remain accessible until you revoke them.",
+              )}
+            </p>
+          </div>
+          {error && <Notice tone="error">{error}</Notice>}
+        </Dialog>
+      )}
+      {confirm && (
+        <Dialog
+          title={confirm.title}
+          onClose={() => setConfirm(null)}
+          footer={
+            <>
+              <button
+                className="button button-secondary"
+                onClick={() => setConfirm(null)}
+              >
+                {w("Cancelar", "Cancel")}
+              </button>
+              <button
+                className={`button ${confirm.danger ? "button-danger" : "button-primary"}`}
+                onClick={() => {
+                  const action = confirm.action;
+                  setConfirm(null);
+                  action();
+                }}
+              >
+                {confirm.label}
+              </button>
+            </>
+          }
+        >
+          <p>{confirm.description}</p>
+        </Dialog>
+      )}
+      {blocker.state === "blocked" && (
+        <Dialog
+          title={
+            working
+              ? w("Hay una operación en curso", "An operation is in progress")
+              : w("¿Salir sin guardar?", "Leave without saving?")
+          }
+          locked={working}
+          onClose={() => blocker.reset()}
+          footer={
+            <>
+              <button
+                className="button button-secondary"
+                disabled={working}
+                onClick={() => blocker.reset()}
+              >
+                {w("Seguir editando", "Keep editing")}
+              </button>
+              <button
+                className="button button-danger"
+                disabled={working}
+                onClick={() => blocker.proceed()}
+              >
+                {w("Descartar y salir", "Discard and leave")}
+              </button>
+            </>
+          }
+        >
+          <p>
+            {working
+              ? w(
+                  "Espera a que termine la operación antes de salir.",
+                  "Wait for the operation to finish before leaving.",
+                )
+              : w(
+                  "Hay ediciones sin guardar. Puedes volver al editor y guardar un borrador.",
+                  "You have unsaved edits. You can return to the editor and save a draft.",
+                )}
+          </p>
+        </Dialog>
+      )}
+    </div>
+  );
 }

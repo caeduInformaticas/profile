@@ -23,6 +23,8 @@ export type Education = { id: string; institution: string; degree: I18nText; dat
 export type MediaAsset = {
   id: string; kind: AssetType; projectId: string;
   url: string; title: I18nText; alt: I18nText;
+  /** Optional poster image used by native video playback. */
+  posterUrl?: string;
 };
 export type SiteSEO = {
   title: I18nText; description: I18nText; keywords: I18nText; socialImage: string;

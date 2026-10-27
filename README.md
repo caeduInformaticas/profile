@@ -42,7 +42,7 @@ En modo demostración sin Firebase, el editor se puede usar, pero los cambios se
 
 Para mostrar un recurso dentro de un proyecto: edita **Recursos** (nombre, descripción ES/EN y URL o archivo), luego abre **Proyectos** y marca ese recurso en **Recursos vinculados**. El campo **Proyecto asociado (ID opcional)** del recurso no sustituye esta casilla. Para usarlo también como portada, copia su URL al campo **Imagen de portada (URL)** del proyecto. Marca **Visible en web** y pulsa **Publicar cambios**.
 
-Un enlace de **carpeta de Google Drive** es un recurso de tipo **link**: abre la carpeta en otra pestaña; no es un video reproducible dentro de la página. Los videos de YouTube se muestran incrustados. Si un recurso marcado como **video** usa otra URL válida, la página ofrece un enlace externo. Para que los visitantes puedan abrir un recurso de Drive, configura su acceso como **Cualquier persona con el enlace → Lector** y pruébalo en una ventana privada. Usa un nombre descriptivo en vez de dejar “pendiente” y escribe una descripción del recurso en el campo **Alt / descripción accesible**.
+Un enlace de **carpeta de Google Drive** es un recurso de tipo **link**: abre la carpeta en otra pestaña; no es un video reproducible dentro de la página. Los videos de YouTube se muestran incrustados. Para un MP4, crea un recurso de tipo **Video**, pulsa **Subir vídeo MP4** y, opcionalmente, **Subir portada**. El visitante verá la miniatura, controles nativos y `preload="metadata"`; el archivo debe pesar menos de 100 MB. Si un recurso marcado como **video** usa otra URL válida, la página ofrece un reproductor MP4 nativo o un enlace externo según el formato. Para que los visitantes puedan abrir un recurso de Drive, configura su acceso como **Cualquier persona con el enlace → Lector** y pruébalo en una ventana privada. Usa un nombre descriptivo en vez de dejar “pendiente” y escribe una descripción del recurso en el campo **Alt / descripción accesible**.
 
 Sin Firebase, **Guardar borrador** y **Publicar cambios** sólo afectan a este navegador. Antes de activar Firebase, exporta el JSON desde el panel; después configura Firebase, importa ese JSON y vuelve a publicar. Como alternativa para un sitio completamente estático, incorpora el contenido aprobado a `packages/content/src/defaults.ts`, construye y despliega Hosting. No incluyas material privado en `public/` ni en `defaults.ts`.
 
@@ -54,6 +54,22 @@ npm run build
 npm run test:publication
 npm run preview
 ```
+
+### Navegación y edición
+
+El menú fijo lleva a Proyectos, Sobre mí, Experiencia y Contacto. Las experiencias se abren con **Ver contribuciones** y los proyectos tienen páginas propias. Cambiar de idioma conserva la página y la sección. Los proyectos destacados aparecen primero, con el orden definido en el editor dentro de cada grupo.
+
+La portada reutiliza `caedu-ia-profile.png` cuando la fotografía está vacía o sigue apuntando a `profile-placeholder.svg`. Puedes elegir otra imagen desde Perfil sin cambiar el código.
+
+El administrador tiene un espacio independiente del sitio público. Una cuenta sólo puede usar el editor después de cargar un borrador autorizado por las reglas; los errores de acceso muestran una pantalla restringida. Las pestañas **Español / English** cambian el idioma que editas sin borrar lo escrito en el otro.
+
+**Guardar borrador** conserva las ediciones completas. **Vista previa** muestra en memoria el contenido filtrado que se publicará, sin guardarlo en el documento público. **Publicar** abre una revisión con proyectos y recursos incluidos; confirma para hacerlo visible. El editor avisa si intentas salir con cambios sin guardar y bloquea acciones incompatibles durante guardados y subidas.
+
+### Comprobaciones de interfaz
+
+Después de instalar dependencias, ejecuta `npx playwright install chromium` una vez. `npm run test:ui` verifica navegación, edición bilingüe, vista previa, publicación local y tamaños de pantalla; guarda capturas en `artifacts/ui/`. `npm run test:ui:security` requiere Firebase CLI y Java y verifica el editor contra los emuladores del proyecto de demostración `demo-portfolio-security`. Estas pruebas no modifican el proyecto real.
+
+Si Firebase no permite cargar el contenido publicado, la web informa del error y ofrece reintentar. Los datos demostrativos se utilizan al trabajar sin configuración Firebase; no sustituyen una publicación remota que ha fallado.
 
 ## Firebase con SDK client: sin Functions ni API propia
 
@@ -75,7 +91,7 @@ npm run preview
 - `portfolio/*` (Firebase Storage): sólo el UID dueño puede subir, consultar o enumerar archivos mediante el SDK. El enlace de descarga de un archivo funciona como un enlace de acceso: permanece en el borrador privado hasta que se publica un proyecto que lo utiliza o se copia a otro campo público.
 - No hay Cloud Functions, Admin SDK de ejecución ni servidores propios en la web.
 
-La importación/exportación JSON permite versionar contenido aparte del diseño. La biblioteca de recursos admite imágenes, PDF y enlaces de videos de YouTube; **no almacena videos grandes** en Storage. Un enlace de descarga ya publicado puede seguir funcionando aunque quites el recurso de la página. Al reemplazar o quitar un recurso en Firestore, el archivo subido no se borra ni se revoca automáticamente: bórralo o revoca su enlace manualmente desde Firebase Console si ya no debe ser accesible. No compartas enlaces de archivos que todavía estén en borrador.
+La importación/exportación JSON permite versionar contenido aparte del diseño. La biblioteca de recursos admite imágenes, PDF, MP4, YouTube y enlaces externos. Un enlace de descarga ya publicado puede seguir funcionando aunque quites el recurso de la página. Al reemplazar o quitar un recurso en Firestore, el archivo subido no se borra ni se revoca automáticamente: bórralo o revoca su enlace manualmente desde Firebase Console si ya no debe ser accesible. No compartas enlaces de archivos que todavía estén en borrador.
 
 Si ya existía un `portfolio/published` creado con la versión anterior, vuelve a publicar desde el panel para reemplazarlo por la proyección filtrada. Revisa por separado cualquier enlace de descarga que ya se haya compartido. No pongas información privada en `packages/content/src/defaults.ts` ni en `apps/web/public`: ambos se distribuyen con la web.
 
@@ -128,7 +144,7 @@ No basta con editar sólo `seo` en Firestore para modificar los previews sociale
 
 - Privilegios sólo para UID configurado; Security Rules bloquean todo lo demás.
 - Las credenciales de configuración web Firebase son públicas por diseño; restringe claves API, habilita Authentication y controla permisos con reglas.
-- Subidas sólo de imágenes y PDF, máximo 10 MB. Clips de video mediante YouTube URL validada.
+- Subidas de imágenes y PDF de hasta 10 MB; vídeos MP4 de hasta 100 MB. Clips de YouTube mediante URL validada.
 - Prevención de URLs inseguras en enlaces de medios; embeds permitidos sólo para YouTube.
 - Metadatos bilingües, rutas predecibles, accesibilidad de navegación y diseño responsive.
 - Recomendado antes de lanzar: ejecutar emuladores y probar reglas con usuarios autenticados/no autenticados, activar App Check, revisar consentimiento de publicación de marcas y capturas, Lighthouse y un test E2E real.

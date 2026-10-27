@@ -1,0 +1,23 @@
+:root {
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --font-heading: "Manrope", system-ui, sans-serif;
+  --canvas: #f8f9f6;
+  --surface: #ffffff;
+  --subtle: #edf1ec;
+  --ink: #172a33;
+  --navy: #111f2b;
+  --muted: #596d70;
+  --green: #246a57;
+  --green-dark: #174d3e;
+  --green-soft: #e9f2e9;
+  --lime: #d8f398;
+  --border: #dce3dc;
+  --border-strong: #bdcbc4;
+  --focus: #4b9475;
+  --danger: #a33934;
+  --content-width: 1240px;
+  --radius-control: 9px;
+  --radius-card: 16px;
+  --fast: 180ms ease;
+  --shadow-dialog: 0 28px 90px #07142150;
+}

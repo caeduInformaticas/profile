@@ -71,7 +71,8 @@ export function toPublishedContent(content: PortfolioContent): PortfolioContent 
         projectId: publishedProjectIds.has(asset.projectId) ? asset.projectId : '',
         url: asset.url,
         title: publicText(asset.title),
-        alt: publicText(asset.alt)
+        alt: publicText(asset.alt),
+        ...(asset.posterUrl ? {posterUrl: asset.posterUrl} : {})
       })),
     seo: {
       title: publicText(content.seo.title),

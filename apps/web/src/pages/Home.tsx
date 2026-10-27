@@ -1,28 +1,532 @@
-import {ArrowDown,ArrowRight,ArrowUpRight,BrainCircuit,Building2,Check,Code2,Download,ExternalLink,GitBranch,Layers3,MapPin,MoveUpRight,Sparkles} from 'lucide-react';
-import {Link} from 'react-router-dom';
-import {useEffect,useState} from 'react';
-import {copy,t,type Locale,type ProjectCategory} from '@portfolio/content';
-import {usePortfolio} from '../hooks/usePortfolio';
-import {updateSEO} from '../lib/seo';
-const skillIcons=[Layers3,Code2,Building2,BrainCircuit];
-export default function Home({locale}:{locale:Locale}){
- const {content,demo,warning}=usePortfolio(),c=copy[locale],p=content.profile;
- const [filter,setFilter]=useState<'all'|ProjectCategory>('all');
- const [expandedExperience,setExpandedExperience]=useState<string|null>(null);
- useEffect(()=>{updateSEO(content,locale);if(window.location.hash){setTimeout(()=>document.querySelector(window.location.hash)?.scrollIntoView({behavior:'smooth'}),100)}},[content,locale]);
- const projects=content.projects.filter(x=>x.published&&(filter==='all'||x.category===filter));
- const aiCase=content.projects.find(x=>x.published&&x.category==='ai');
- return <>
- <section className="hero"><div className="hero-texture"/><div className="container hero-grid">
-  <div className="hero-left"><div className="eyebrow hero-eyebrow"><span className="glow-point"/>{t(p.eyebrow,locale)}</div>{p.availability&&<span className="availability-label">{c.available}</span>}<h1>{t(p.heroTitle,locale)}</h1><p className="hero-subtitle">{t(p.heroDescription,locale)}</p><div className="hero-cta"><a className="button button-lime" href="#projects">{c.viewProjects}<ArrowUpRight size={18}/></a>{p.resumeUrl?<a className="button button-border" href={p.resumeUrl} target="_blank" rel="noopener noreferrer"><Download size={17}/>{c.downloadCV}</a>:<a className="button button-border" href="#about">{c.more}<ArrowRight size={17}/></a>}</div><div className="hero-bottom"><span className="hero-line"/><span>{p.location}</span><span className="tiny-diamond"/><span>{locale==='es'?'Producto · Ingeniería · IA':'Product · Engineering · AI'}</span></div></div>
-  <div className="hero-right"><div className="portrait-halo"/><div className="portrait-frame"><img src={p.portraitUrl} alt={`${p.name} — ${locale==='es'?'retrato profesional de demostración':'sample professional portrait'}`}/></div><div className="hero-floating"><span className="floating-index">01 / 03</span><div><span className="floating-word">BUILD</span><span className="floating-word accent">BETTER.</span></div></div><span className="hero-image-label">{p.portraitUrl.includes('placeholder')?c.demo:''}</span></div>
- </div><div className="container hero-scroll"><ArrowDown size={17}/>{c.scroll}</div></section>
- <section className="trust-strip" aria-label={c.skills}><div className="container trust-grid">{content.skills.map((f,i)=>{const Icon=skillIcons[i%skillIcons.length];return <div className="trust-item" key={i}><Icon size={20}/><span>{t(f,locale)}</span></div>})}</div></section>
- <section className="section projects-section" id="projects"><div className="container"><div className="section-heading"><div><span className="section-kicker">01 / {c.selected}</span><h2>{c.sectionWork}</h2></div><p>{c.workDescription}</p></div><div className="filter-row">{(['all','product','engineering','ai'] as const).map(x=><button key={x} className={`filter-chip ${filter===x?'active':''}`} onClick={()=>setFilter(x)}>{c[x]}</button>)}</div><div className="projects-grid">{projects.map((project,i)=><Link to={`/${locale}/projects/${project.slug}`} key={project.id} className={`project-card ${i===0?'project-large':''}`}><div className="project-cover"><img src={project.cover} alt={`${t(project.title,locale)} — ${project.cover.startsWith('/assets/')?c.demo:''}`} loading="lazy"/><span className="project-index">0{i+1}</span><span className="project-arrow"><ArrowUpRight size={20}/></span></div><div className="project-detail"><div><span className="project-year">{project.year} · {c[project.category]}</span><h3>{t(project.title,locale)}</h3><p>{t(project.summary,locale)}</p></div><div className="tag-group">{project.tags.slice(0,3).map(tag=><span key={tag}>{tag}</span>)}</div></div></Link>)}</div></div></section>
- {aiCase&&<section className="lab-banner"><div className="container lab-grid"><div className="lab-mark"><BrainCircuit size={33}/><span>AI / LAB</span></div><div><span className="section-kicker light">02 / {c.aiEyebrow}</span><h2>{c.aiTitle}</h2><p>{c.aiDesc}</p><Link className="link-on-dark" to={`/${locale}/projects/${aiCase.slug}`}>{c.seeLab}<ArrowUpRight size={18}/></Link></div><div className="orbit-art" aria-hidden="true"><div className="orbit orbit-1"/><div className="orbit orbit-2"/><div className="orbit orbit-3"/><Sparkles size={47}/></div></div></section>}
- <section className="section about-section" id="about"><div className="container about-grid"><div><span className="section-kicker">03 / {c.aboutEyebrow}</span><h2>{c.aboutTitle}</h2><p className="about-paragraph">{t(p.about,locale)}</p><div className="about-tags">{content.skills.map((f,i)=><span key={i}><Check size={15}/>{t(f,locale)}</span>)}</div><a className="inline-link" href="#experience">{c.more}<MoveUpRight size={17}/></a></div><div className="about-visual"><div className="about-card-title">PRODUCT <span>×</span> ENGINEERING</div><div className="about-card-text">LISTEN.<br/>DECIDE.<br/><em>DELIVER.</em></div><div className="about-card-foot"><GitBranch size={22}/><span>{new Date().getFullYear()} / LATAM</span></div></div></div></section>
- <section className="section experience-section" id="experience"><div className="container"><div className="section-heading compact"><div><span className="section-kicker">04 / {c.journeyEyebrow}</span><h2>{c.journeyTitle}</h2></div></div><div className="timeline">{content.experience.map((x,i)=>{const expanded=expandedExperience===x.id;return <article className={`timeline-item ${expanded?'expanded':''}`} key={x.id}><button className="timeline-trigger" type="button" onClick={()=>setExpandedExperience(expanded?null:x.id)} aria-expanded={expanded} aria-controls={`experience-details-${x.id}`}><span className="timeline-index">0{i+1}</span><span><strong className="timeline-company">{x.company}</strong><span className="timeline-date">{t(x.date,locale)}</span></span><span><strong className="timeline-position">{t(x.position,locale)}</strong><span className="timeline-summary">{t(x.description,locale)}</span></span><span className="timeline-toggle" aria-hidden="true">{expanded?'−':'+'}</span></button>{expanded&&<div className="timeline-details" id={`experience-details-${x.id}`}><p>{t(x.description,locale)}</p>{x.highlights.length>0&&<><h4>{locale==='es'?'Logros / contribuciones':'Achievements / contributions'}</h4><ul>{x.highlights.map((highlight,j)=><li key={j}>{t(highlight,locale)}</li>)}</ul></>}</div>}</article>})}</div>{content.education.length>0&&<div className="education-row"><span className="section-kicker">{c.education}</span>{content.education.map(ed=><div className="education-item" key={ed.id}><strong>{ed.institution}</strong><span>{t(ed.degree,locale)}</span><small>{t(ed.date,locale)}</small></div>)}</div>}</div></section>
- <section className="contact-section" id="contact"><div className="container contact-grid"><div><span className="section-kicker light">05 / {c.contactEyebrow}</span><h2>{t(p.cta,locale)}</h2><p><MapPin size={16}/>{p.location}</p></div><div className="contact-links">{p.email&&!p.email.includes('tu-dominio')?<a href={`mailto:${p.email}`}>{c.emailMe}<ArrowUpRight size={21}/></a>:<span className="contact-setup">{locale==='es'?'Configura tu correo en /admin':'Configure email in /admin'}</span>}<a href={p.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn<ExternalLink size={21}/></a>{p.github&&!p.github.includes('tu-usuario')&&<a href={p.github} target="_blank" rel="noopener noreferrer">GitHub<ExternalLink size={21}/></a>}</div></div></section>
- {warning&&!demo&&<div className="app-warning">{warning}</div>}
- </>
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  BrainCircuit,
+  BriefcaseBusiness,
+  Check,
+  ChevronDown,
+  Code2,
+  Download,
+  Layers3,
+  Mail,
+  MapPin,
+  Sparkles,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import {
+  copy,
+  t,
+  type Locale,
+  type PortfolioContent,
+  type Project,
+  type ProjectCategory,
+} from "@portfolio/content";
+import { usePortfolio } from "../hooks/usePortfolio";
+import { useReveal } from "../hooks/useNavigation";
+import { updateSEO } from "../lib/seo";
+import { safeUrl } from "../lib/youtube";
+import { Picture, isSample, portraitSource, words } from "../components/UI";
+const skillIcons = [Layers3, Code2, BriefcaseBusiness, BrainCircuit];
+
+export default function Home() {
+  const { content, locale } = usePortfolio();
+  useEffect(() => updateSEO(content, locale), [content, locale]);
+  useReveal(content);
+  return <HomeContent content={content} locale={locale} />;
+}
+
+export function HomeContent({
+  content,
+  locale,
+  onProject,
+}: {
+  content: PortfolioContent;
+  locale: Locale;
+  onProject?: (project: Project) => void;
+}) {
+  const c = copy[locale],
+    p = content.profile,
+    preview = Boolean(onProject),
+    prefix = preview ? "preview-" : "";
+  const portrait = portraitSource(p.portraitUrl);
+  const [filter, setFilter] = useState<"all" | ProjectCategory>("all");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const projects = content.projects
+    .filter(
+      (project) =>
+        project.published && (filter === "all" || project.category === filter),
+    )
+    .sort((a, b) => Number(b.featured) - Number(a.featured));
+  const aiCase = content.projects.find(
+    (project) => project.published && project.category === "ai",
+  );
+  const resume = safeUrl(p.resumeUrl),
+    linkedin = safeUrl(p.linkedin),
+    github = !p.github.includes("tu-usuario") && safeUrl(p.github);
+  const sectionLink = (id: string) => ({
+    href: preview ? `#${prefix}${id}` : `/${locale}/#${id}`,
+    onClick: preview
+      ? (event: React.MouseEvent<HTMLAnchorElement>) => {
+          event.preventDefault();
+          document
+            .getElementById(`${prefix}${id}`)
+            ?.scrollIntoView({ behavior: "smooth" });
+        }
+      : undefined,
+  });
+  const projectCard = (project: Project, index: number) => (
+    <>
+      <div className="project-visual">
+        <Picture src={project.cover} alt={t(project.title, locale)} />
+        <span className="project-number">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        {project.featured && (
+          <span className="project-featured">
+            <Sparkles size={13} />
+            {words(locale, "Destacado", "Featured")}
+          </span>
+        )}
+        <span className="project-open">
+          <ArrowUpRight aria-hidden="true" />
+        </span>
+      </div>
+      <div className="project-info">
+        <div className="project-meta">
+          <span>{c[project.category]}</span>
+          <span>{project.year}</span>
+        </div>
+        <h3>{t(project.title, locale)}</h3>
+        <p>{t(project.summary, locale)}</p>
+        <div className="project-bottom">
+          <div className="tags">
+            {project.tags.slice(0, 3).map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+          </div>
+          <span className="project-read">
+            {c.viewCase}
+            <ArrowRight size={16} />
+          </span>
+        </div>
+      </div>
+    </>
+  );
+  return (
+    <div className="public-content">
+      <section className="hero">
+        <div className="container hero-grid">
+          <div className="hero-copy">
+            <span className="eyebrow hero-eyebrow">{t(p.eyebrow, locale)}</span>
+            <p className="hero-name">{p.name}</p>
+            <h1>{t(p.heroTitle, locale)}</h1>
+            <p className="hero-description">{t(p.heroDescription, locale)}</p>
+            <div className="hero-actions">
+              <a className="button button-lime" {...sectionLink("projects")}>
+                {c.viewProjects}
+                <ArrowUpRight size={19} />
+              </a>
+              {resume ? (
+                <a
+                  className="button button-on-dark"
+                  href={resume}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Download size={18} />
+                  {c.downloadCV}
+                </a>
+              ) : (
+                <a
+                  className="button button-on-dark"
+                  {...sectionLink("contact")}
+                >
+                  {words(locale, "Conversemos", "Let’s talk")}
+                  <ArrowRight size={18} />
+                </a>
+              )}
+            </div>
+            <div className="hero-location">
+              <MapPin size={16} />
+              <span>{p.location}</span>
+              {p.availability && (
+                <span className="availability">
+                  <i aria-hidden="true" />
+                  {c.available}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="hero-portrait">
+            <Picture
+              src={portrait}
+              alt={words(
+                locale,
+                `Retrato de ${p.name}`,
+                `Portrait of ${p.name}`,
+              )}
+              priority
+            />
+            <div className="portrait-caption">
+              <span>
+                {words(locale, "VISIÓN DE PRODUCTO", "PRODUCT THINKING")}
+              </span>
+              <strong>
+                {words(
+                  locale,
+                  "La tecnología con un propósito.",
+                  "Technology with purpose.",
+                )}
+              </strong>
+            </div>
+            {isSample(portrait) && (
+              <span className="sample-label">{c.demo}</span>
+            )}
+          </div>
+        </div>
+        <div className="container hero-foot">
+          <span>
+            {words(
+              locale,
+              "DEL CONTEXTO A LA EJECUCIÓN",
+              "FROM CONTEXT TO EXECUTION",
+            )}
+          </span>
+          <a {...sectionLink("projects")}>
+            {words(locale, "Conoce mi trabajo", "Discover my work")}
+            <ArrowDown size={16} />
+          </a>
+        </div>
+      </section>
+      {content.skills.length > 0 && (
+        <section className="expertise-strip" aria-label={c.skills}>
+          <div className="container expertise-grid">
+            {content.skills.map((skill, index) => {
+              const Icon = skillIcons[index % skillIcons.length];
+              return (
+                <div key={index}>
+                  <Icon size={21} aria-hidden="true" />
+                  <span>{t(skill, locale)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      <section className="section projects-section" id={`${prefix}projects`}>
+        <div className="container">
+          <div className="section-heading" data-reveal>
+            <div>
+              <span className="eyebrow">
+                01 / {words(locale, "TRABAJO SELECCIONADO", "SELECTED WORK")}
+              </span>
+              <h2>
+                {words(
+                  locale,
+                  "Problemas reales. Decisiones con intención.",
+                  "Real problems. Intentional decisions.",
+                )}
+              </h2>
+            </div>
+            <p>{c.workDescription}</p>
+          </div>
+          <div
+            className="filter-bar"
+            role="group"
+            aria-label={words(locale, "Filtrar proyectos", "Filter projects")}
+          >
+            {(["all", "product", "engineering", "ai"] as const).map(
+              (category) => (
+                <button
+                  type="button"
+                  key={category}
+                  className={`filter-button ${filter === category ? "is-active" : ""}`}
+                  aria-pressed={filter === category}
+                  onClick={() => setFilter(category)}
+                >
+                  {c[category]}
+                </button>
+              ),
+            )}
+          </div>
+          <div className="projects-grid" aria-live="polite">
+            {projects.length ? (
+              projects.map((project, index) =>
+                onProject ? (
+                  <button
+                    type="button"
+                    className="project-card"
+                    key={project.id}
+                    onClick={() => onProject(project)}
+                  >
+                    {projectCard(project, index)}
+                  </button>
+                ) : (
+                  <Link
+                    className="project-card"
+                    key={project.id}
+                    to={`/${locale}/projects/${project.slug}`}
+                  >
+                    {projectCard(project, index)}
+                  </Link>
+                ),
+              )
+            ) : (
+              <div className="empty-state">
+                <Layers3 />
+                <h3>
+                  {words(
+                    locale,
+                    "Pronto habrá más proyectos aquí.",
+                    "More projects are coming.",
+                  )}
+                </h3>
+                <p>
+                  {words(
+                    locale,
+                    "Mientras tanto, explora las otras categorías.",
+                    "In the meantime, explore the other categories.",
+                  )}
+                </p>
+                <button
+                  className="button button-secondary"
+                  onClick={() => setFilter("all")}
+                >
+                  {words(locale, "Ver todos", "View all")}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+      {aiCase && (
+        <section className="container lab-section" data-reveal>
+          <div className="lab-panel">
+            <div>
+              <span className="eyebrow">
+                <BrainCircuit size={18} /> {c.lab}
+              </span>
+              <h2>{c.aiTitle}</h2>
+              <p>{c.aiDesc}</p>
+              {onProject ? (
+                <button
+                  className="button button-lime"
+                  onClick={() => onProject(aiCase)}
+                >
+                  {c.seeLab}
+                  <ArrowUpRight size={18} />
+                </button>
+              ) : (
+                <Link
+                  className="button button-lime"
+                  to={`/${locale}/projects/${aiCase.slug}`}
+                >
+                  {c.seeLab}
+                  <ArrowUpRight size={18} />
+                </Link>
+              )}
+            </div>
+            <div className="lab-side">
+              <BrainCircuit size={74} strokeWidth={1} aria-hidden="true" />
+              <span>
+                {words(
+                  locale,
+                  "Explorar. Evaluar. Aprender.",
+                  "Explore. Evaluate. Learn.",
+                )}
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
+      <section className="section about-section" id={`${prefix}about`}>
+        <div className="container about-grid">
+          <div className="section-heading" data-reveal>
+            <div>
+              <span className="eyebrow">02 / {c.aboutEyebrow}</span>
+              <h2>{c.aboutTitle}</h2>
+            </div>
+          </div>
+          <div className="about-copy" data-reveal>
+            <p className="large-copy">{t(p.about, locale)}</p>
+            <div className="about-skills">
+              {content.skills.map((skill, index) => (
+                <span key={index}>
+                  <Check size={17} />
+                  {t(skill, locale)}
+                </span>
+              ))}
+            </div>
+            <a className="text-link" {...sectionLink("experience")}>
+              {c.more}
+              <ArrowDown size={17} />
+            </a>
+          </div>
+        </div>
+      </section>
+      <section
+        className="section experience-section"
+        id={`${prefix}experience`}
+      >
+        <div className="container">
+          <div className="section-heading" data-reveal>
+            <div>
+              <span className="eyebrow">03 / {c.journeyEyebrow}</span>
+              <h2>{c.journeyTitle}</h2>
+            </div>
+            <p>
+              {words(
+                locale,
+                "Abre cada experiencia para conocer mis contribuciones.",
+                "Open each experience to explore my contributions.",
+              )}
+            </p>
+          </div>
+          <div className="timeline">
+            {content.experience.map((item, index) => {
+              const open = expanded === item.id,
+                detailsId = `${prefix}experience-${item.id}`;
+              return (
+                <article
+                  className={`experience-item ${open ? "is-open" : ""}`}
+                  key={item.id}
+                >
+                  <h3>
+                    <button
+                      type="button"
+                      className="experience-trigger"
+                      aria-expanded={open}
+                      aria-controls={detailsId}
+                      onClick={() => setExpanded(open ? null : item.id)}
+                    >
+                      <span className="experience-number">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="experience-company">
+                        <strong>{item.company}</strong>
+                        <span>{t(item.date, locale)}</span>
+                      </span>
+                      <span className="experience-role">
+                        <strong>{t(item.position, locale)}</strong>
+                        <span>
+                          {words(
+                            locale,
+                            open
+                              ? "Ocultar contribuciones"
+                              : "Ver contribuciones",
+                            open ? "Hide contributions" : "View contributions",
+                          )}
+                        </span>
+                      </span>
+                      <ChevronDown className="experience-chevron" size={23} />
+                    </button>
+                  </h3>
+                  <div
+                    id={detailsId}
+                    className="experience-detail"
+                    hidden={!open}
+                  >
+                    <p>{t(item.description, locale)}</p>
+                    {item.highlights.some((highlight) =>
+                      t(highlight, locale).trim(),
+                    ) && (
+                      <>
+                        <h4>
+                          {words(
+                            locale,
+                            "Logros y contribuciones",
+                            "Achievements and contributions",
+                          )}
+                        </h4>
+                        <ul>
+                          {item.highlights
+                            .filter((highlight) => t(highlight, locale).trim())
+                            .map((highlight, number) => (
+                              <li key={number}>{t(highlight, locale)}</li>
+                            ))}
+                        </ul>
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {content.education.length > 0 && (
+            <div className="education">
+              <h3>
+                <BriefcaseBusiness size={20} />
+                {c.education}
+              </h3>
+              {content.education.map((item) => (
+                <div className="education-item" key={item.id}>
+                  <strong>{item.institution}</strong>
+                  <span>{t(item.degree, locale)}</span>
+                  <span>{t(item.date, locale)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+      <section className="contact-section" id={`${prefix}contact`}>
+        <div className="container contact-grid">
+          <div>
+            <span className="eyebrow">04 / {c.contactEyebrow}</span>
+            <h2>{t(p.cta, locale)}</h2>
+            <p>
+              <MapPin size={17} />
+              {p.location}
+            </p>
+          </div>
+          <div className="contact-options">
+            {p.email &&
+              !p.email.includes("tu-dominio") &&
+              /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email) && (
+                <a href={`mailto:${p.email}`}>
+                  <span>
+                    <Mail size={20} />
+                    {c.emailMe}
+                    <small>{p.email}</small>
+                  </span>
+                  <ArrowUpRight />
+                </a>
+              )}
+            {linkedin && (
+              <a href={linkedin} target="_blank" rel="noopener noreferrer">
+                <span>
+                  LinkedIn
+                  <small>
+                    {words(
+                      locale,
+                      "Conectemos profesionalmente",
+                      "Let’s connect professionally",
+                    )}
+                  </small>
+                </span>
+                <ArrowUpRight />
+              </a>
+            )}
+            {github && (
+              <a href={github} target="_blank" rel="noopener noreferrer">
+                <span>
+                  GitHub
+                  <small>
+                    {words(
+                      locale,
+                      "Explora mi trabajo técnico",
+                      "Explore my technical work",
+                    )}
+                  </small>
+                </span>
+                <ArrowUpRight />
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
 }

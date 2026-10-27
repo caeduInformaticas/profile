@@ -40,6 +40,14 @@ Storage/portfolio/*  → lectura/listado SDK y carga restringidos por UID
 
 El frontend es público. La protección ocurre en `firestore.rules` y `storage.rules` con UID concreto. La publicación guarda el borrador completo y una proyección pública filtrada en un mismo lote de Firestore. No confiar en variables de Vite para roles. Las configuraciones Firebase web no son claves de servicio. No publicar datos personales ni bancarios no autorizados.
 
+## Interfaz y navegación
+
+La portada conserva sus secciones y los proyectos sus rutas individuales. El router centraliza anclas, foco, restauración de scroll y compatibilidad con `/es/experience` y `/en/experience`. El administrador se carga bajo demanda y usa un espacio independiente del encabezado público. Los estilos se organizan en variables, base, pantallas públicas, editor y movimiento reducido.
+
+La vista previa editorial recibe `toPublishedContent` en memoria y permite revisar portada y proyectos en ambos idiomas. No utiliza el documento público ni localStorage para almacenar el borrador de la vista previa. La validación de JSON comprueba la estructura y traducciones antes de reemplazar el contenido del editor.
+
+La carga del borrador exige una respuesta del servidor para habilitar la edición; una copia en caché no se utiliza como comprobación de autorización. El sitio público muestra errores de carga con reintento, sin sustituir el contenido remoto por la demostración. El SDK de datos y el administrador se descargan por separado de la interfaz inicial.
+
 ## SEO sin SSR
 
 El cliente actualiza tags al cambiar de idioma/página. El script local `postbuild.mjs` genera copias HTML indexables a partir de `demoContent`, sitemap y robots. Firestore no puede modificar el HTML que ya está en CDN; para páginas nuevas o previews exactas, publicar una nueva compilación estática. Esto conserva la arquitectura sin backend.

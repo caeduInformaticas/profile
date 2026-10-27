@@ -13,6 +13,8 @@
 - [ ] Si había un documento público anterior, volví a publicar desde el panel para reemplazarlo por la versión filtrada.
 - [ ] Revisé los enlaces de archivos publicados anteriormente; si alguno ya no debe ser accesible, borré el archivo o revoqué su enlace en Firebase Console.
 - [ ] Probé modo responsive, navegación teclado y encabezados.
+- [ ] Ejecuté `npm run test:ui` y `npm run test:ui:security`; revisé las capturas de escritorio y móvil en `artifacts/ui/`.
+- [ ] Probé menú móvil, idioma conservando sección, filtros, contribuciones de experiencia y vista previa privada antes de publicar.
 - [ ] Ejecuté `npm run typecheck && npm run build`.
 - [ ] Sincronicé el contenido SEO estático con la versión publicada en Firestore.
 - [ ] Validé OG card, canonical, `sitemap.xml` y `robots.txt` en dominio final.
