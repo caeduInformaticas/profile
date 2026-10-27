@@ -11,3 +11,20 @@
 @media(max-width:760px){.education-item{flex-direction:column;align-items:start}.education-item small{margin-left:0}}
 
 .availability-label{display:inline-block;margin:19px 0 -4px;padding:6px 9px;color:#cfeabe;border:1px solid #88b78c55;background:#557b6540;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.04em}
+/* Expandable public experience details. */
+.timeline-item{padding:0;border-bottom:1px solid #ced6d0}
+.timeline-trigger{width:100%;display:grid;grid-template-columns:75px .75fr 1fr 28px;gap:22px;padding:27px 0;border:0;background:transparent;text-align:left;align-items:start;color:inherit}
+.timeline-trigger:hover,.timeline-item.expanded .timeline-trigger{background:#e8eeea66}
+.timeline-index{font-size:11px;color:#7d9a94;font-weight:700}
+.timeline-company,.timeline-position{display:block;font-family:Manrope;letter-spacing:-.03em}
+.timeline-company{font-size:17px;margin:0 0 8px}
+.timeline-date{display:block;font-size:11px;color:#7d8989}
+.timeline-position{font-size:13px;margin:0 0 9px}
+.timeline-summary{display:block;font-size:12px;line-height:1.7;color:#71817e;max-width:460px}
+.timeline-toggle{font-size:22px;line-height:1;color:#4b817b;text-align:right}
+.timeline-details{grid-column:2 / 4;padding:0 50px 28px 0;color:#71817e}
+.timeline-details p{font-size:13px;line-height:1.8;max-width:650px;margin:0 0 16px}
+.timeline-details h4{font-size:12px;margin:0 0 9px;color:#29424d}
+.timeline-details ul{margin:0;padding-left:18px}
+.timeline-details li{font-size:12px;line-height:1.8;margin-bottom:6px}
+@media(max-width:760px){.timeline-trigger{grid-template-columns:35px 1fr 24px;gap:9px 17px}.timeline-trigger>span:nth-child(3){grid-column:2}.timeline-toggle{grid-column:3;grid-row:1}.timeline-details{grid-column:2 / 4;padding-right:0}}

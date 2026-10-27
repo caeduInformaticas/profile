@@ -1,7 +1,7 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    function owner() { return request.auth != null && request.auth.uid == 'REPLACE_WITH_OWNER_UID'; }
+    function owner() { return request.auth != null && request.auth.uid == 'Xx6SfdN609eD6HIFRgq3kGaGOmq1'; }
     match /portfolio/{assetName} {
       // Download URLs are bearer links; SDK reads and listing require the owner.
       allow get, list: if owner();

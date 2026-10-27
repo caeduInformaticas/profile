@@ -33,6 +33,19 @@ Abrir `http://localhost:5173/es` (o puerto mostrado por Vite). Panel: `http://lo
 
 En modo demostración sin Firebase, el editor se puede usar, pero los cambios se guardan **sólo en localStorage de ese navegador**. Usa **Exportar JSON** para conservar cambios. No es un CMS público hasta configurar Firebase.
 
+### Imágenes y recursos: dos formas de trabajar
+
+| Forma | Cómo agregar una imagen | Cuándo se ve en la web desplegada |
+| --- | --- | --- |
+| Archivo estático, sin Storage | Copia `foto.png` a `apps/web/public/assets/` y usa `/assets/foto.png` como URL en **Recursos** o **Imagen de portada**. | Después de `npm run build` y `firebase deploy --only hosting`. Todos los archivos de `public/` son accesibles por URL, aunque un proyecto esté oculto. |
+| Firebase Storage | Con Firebase configurado, crea un recurso en `/es/admin` y usa **Seleccionar imagen o PDF**. El panel sube el archivo a Storage y coloca su URL en el recurso. | El archivo se sube de inmediato; su URL aparece en el documento público cuando publicas un proyecto vinculado o la copias a un campo público, como la portada. No hace falta volver a desplegar Hosting por cada recurso. |
+
+Para mostrar un recurso dentro de un proyecto: edita **Recursos** (nombre, descripción ES/EN y URL o archivo), luego abre **Proyectos** y marca ese recurso en **Recursos vinculados**. El campo **Proyecto asociado (ID opcional)** del recurso no sustituye esta casilla. Para usarlo también como portada, copia su URL al campo **Imagen de portada (URL)** del proyecto. Marca **Visible en web** y pulsa **Publicar cambios**.
+
+Un enlace de **carpeta de Google Drive** es un recurso de tipo **link**: abre la carpeta en otra pestaña; no es un video reproducible dentro de la página. Los videos de YouTube se muestran incrustados. Si un recurso marcado como **video** usa otra URL válida, la página ofrece un enlace externo. Para que los visitantes puedan abrir un recurso de Drive, configura su acceso como **Cualquier persona con el enlace → Lector** y pruébalo en una ventana privada. Usa un nombre descriptivo en vez de dejar “pendiente” y escribe una descripción del recurso en el campo **Alt / descripción accesible**.
+
+Sin Firebase, **Guardar borrador** y **Publicar cambios** sólo afectan a este navegador. Antes de activar Firebase, exporta el JSON desde el panel; después configura Firebase, importa ese JSON y vuelve a publicar. Como alternativa para un sitio completamente estático, incorpora el contenido aprobado a `packages/content/src/defaults.ts`, construye y despliega Hosting. No incluyas material privado en `public/` ni en `defaults.ts`.
+
 Ejecuta estas comprobaciones desde la raíz del proyecto. Si tu terminal está en `apps/web`, vuelve con `cd ../..`; los scripts de pruebas también funcionan directamente desde ese workspace.
 
 ```bash
@@ -45,10 +58,10 @@ npm run preview
 ## Firebase con SDK client: sin Functions ni API propia
 
 1. Crea un proyecto en [Firebase Console](https://console.firebase.google.com/).
-2. Activa **Authentication → Google**, **Cloud Firestore**, **Cloud Storage** y **Firebase Hosting**. Revisa si Storage exige habilitar facturación según plan y región.
-3. Copia `apps/web/.env.example` a `apps/web/.env` y completa las variables de configuración web (no son credenciales de Admin SDK). Agrega `VITE_SITE_URL=https://tu-dominio.web.app`.
-4. Inicia sesión en `/es/admin` con Google. En Firebase Console → Authentication → Users, copia tu **UID** (no tu email).
-5. Sustituye `REPLACE_WITH_OWNER_UID` en **firestore.rules y storage.rules**, por tu UID. Sin este cambio, la escritura permanece denegada.
+2. Activa **Authentication → Google**, **Cloud Firestore**, **Cloud Storage** y **Firebase Hosting**. Actualmente [Cloud Storage requiere el plan Blaze](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024); comprueba los límites y configura alertas de presupuesto antes de usarlo.
+3. Copia `apps/web/.env.example` a `apps/web/.env` y completa las variables de configuración web (no son credenciales de Admin SDK). Agrega `VITE_SITE_URL=https://tu-dominio.web.app` y deja `VITE_USE_EMULATORS` comentado para conectarte al proyecto real. Reinicia Vite si acabas de crear o modificar `.env`.
+4. Inicia sesión en `/es/admin` con Google. Si Firebase rechaza `localhost`, añádelo en Authentication → Settings → Authorized domains; [los proyectos nuevos ya no lo incluyen automáticamente](https://firebase.google.com/docs/auth/faq-and-troubleshooting). En Firebase Console → Authentication → Users, copia tu **UID** (no tu email).
+5. Sustituye `Xx6SfdN609eD6HIFRgq3kGaGOmq1` en **firestore.rules y storage.rules**, por tu UID. Sin este cambio, la escritura permanece denegada.
 6. Instala CLI: `npm install -g firebase-tools` y ejecuta `firebase login`. Copia `.firebaserc.example` a `.firebaserc`, actualiza tu proyecto.
 7. Desde la raíz, publica primero reglas: `firebase deploy --only firestore:rules,storage`. Después construye: `npm run build`. Y publica la web: `firebase deploy --only hosting`.
 8. Regresa al panel, inicia sesión, completa la información y haz clic en **Publicar cambios**. Se guardará en `portfolio/published`, que puede leer cualquiera.
