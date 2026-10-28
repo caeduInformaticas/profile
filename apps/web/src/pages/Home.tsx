@@ -5,6 +5,7 @@ import {
   BrainCircuit,
   BriefcaseBusiness,
   Check,
+  Copy,
   ChevronDown,
   Code2,
   Download,
@@ -17,6 +18,7 @@ import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
   copy,
+  projectTags,
   t,
   type Locale,
   type PortfolioContent,
@@ -28,6 +30,50 @@ import { useReveal } from "../hooks/useNavigation";
 import { updateSEO } from "../lib/seo";
 import { safeUrl } from "../lib/youtube";
 import { Picture, isSample, portraitSource, words } from "../components/UI";
+
+function CopyLinkButton({
+  value,
+  label,
+  copiedLabel,
+}: {
+  value: string;
+  label: string;
+  copiedLabel: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  async function copyLink() {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
+      else {
+        const input = document.createElement("textarea");
+        input.value = value;
+        input.setAttribute("readonly", "");
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.append(input);
+        input.select();
+        document.execCommand("copy");
+        input.remove();
+      }
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <button
+      className="copy-link-button"
+      type="button"
+      onClick={() => void copyLink()}
+      aria-label={`${label}: ${value}`}
+      title={label}
+    >
+      {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+      <span>{copied ? copiedLabel : label}</span>
+    </button>
+  );
+}
 const skillIcons = [Layers3, Code2, BriefcaseBusiness, BrainCircuit];
 
 export default function Home() {
@@ -102,7 +148,7 @@ export function HomeContent({
         <p>{t(project.summary, locale)}</p>
         <div className="project-bottom">
           <div className="tags">
-            {project.tags.slice(0, 3).map((tag) => (
+            {projectTags(project, locale).slice(0, 3).map((tag) => (
               <span key={tag}>{tag}</span>
             ))}
           </div>
@@ -485,17 +531,25 @@ export function HomeContent({
             {p.email &&
               !p.email.includes("tu-dominio") &&
               /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email) && (
-                <a href={`mailto:${p.email}`}>
+                <div className="contact-option">
+                  <a className="contact-option-link" href={`mailto:${p.email.trim()}`}>
                   <span>
                     <Mail size={20} />
                     {c.emailMe}
                     <small>{p.email}</small>
                   </span>
                   <ArrowUpRight />
-                </a>
+                  </a>
+                  <CopyLinkButton
+                    value={p.email.trim()}
+                    label={words(locale, "Copiar correo", "Copy email")}
+                    copiedLabel={words(locale, "Correo copiado", "Email copied")}
+                  />
+                </div>
               )}
             {linkedin && (
-              <a href={linkedin} target="_blank" rel="noopener noreferrer">
+              <div className="contact-option">
+                <a className="contact-option-link" href={linkedin} target="_blank" rel="noopener noreferrer">
                 <span>
                   LinkedIn
                   <small>
@@ -507,10 +561,17 @@ export function HomeContent({
                   </small>
                 </span>
                 <ArrowUpRight />
-              </a>
+                </a>
+                <CopyLinkButton
+                  value={linkedin}
+                  label={words(locale, "Copiar enlace", "Copy link")}
+                  copiedLabel={words(locale, "Enlace copiado", "Link copied")}
+                />
+              </div>
             )}
             {github && (
-              <a href={github} target="_blank" rel="noopener noreferrer">
+              <div className="contact-option">
+                <a className="contact-option-link" href={github} target="_blank" rel="noopener noreferrer">
                 <span>
                   GitHub
                   <small>
@@ -522,7 +583,13 @@ export function HomeContent({
                   </small>
                 </span>
                 <ArrowUpRight />
-              </a>
+                </a>
+                <CopyLinkButton
+                  value={github}
+                  label={words(locale, "Copiar enlace", "Copy link")}
+                  copiedLabel={words(locale, "Enlace copiado", "Link copied")}
+                />
+              </div>
             )}
           </div>
         </div>

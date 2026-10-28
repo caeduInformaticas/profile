@@ -5,6 +5,9 @@ const object = (value: unknown): value is MapValue =>
 const strings = (value: MapValue, keys: string[]) =>
   keys.every((key) => typeof value[key] === "string");
 const text = (value: unknown) => object(value) && strings(value, ["es", "en"]);
+const localizedTags = (value: unknown) => object(value) &&
+  ["es", "en"].every(locale => Array.isArray(value[locale]) &&
+    value[locale].every((tag: unknown) => typeof tag === 'string'));
 const texts = (value: MapValue, keys: string[]) =>
   keys.every((key) => text(value[key]));
 const records = (
@@ -65,6 +68,7 @@ export function isPortfolioContent(value: unknown): value is PortfolioContent {
         typeof item.published === "boolean" &&
         Array.isArray(item.tags) &&
         item.tags.every((tag) => typeof tag === "string") &&
+        (item.tagsLocalized === undefined || localizedTags(item.tagsLocalized)) &&
         Array.isArray(item.mediaIds) &&
         item.mediaIds.every((id) => typeof id === "string") &&
         texts(item, [

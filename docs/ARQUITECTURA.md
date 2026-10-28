@@ -12,7 +12,7 @@ CV web vivo y bilingüe para presentar evidencias de trabajo a reclutadores de P
            PÚBLICO         ADMIN           SEO/CI
           es / en         Google Auth      build local
              |              |               |
-     getDoc published   save draft         demos estáticos
+     getDoc published   save draft         published → HTML
              |          publish -> doc      sitemap/hreflang
              |              |               |
        Cloud Firestore <- rules UID ->  Firebase Hosting
@@ -31,7 +31,7 @@ Storage/portfolio/*  → lectura/listado SDK y carga restringidos por UID
 
 - Todos los textos editables son `{es:string,en:string}`.
 - `SiteContent` está tipado en `packages/content/src/types.ts`.
-- `demoContent` funciona como respaldo visible sin conexión/primera instalación.
+- `demoContent` se usa cuando la aplicación no tiene Firebase configurado. Un error de conexión a Firebase no activa datos demo.
 - El panel `/es/admin` edita todas las secciones. Las imágenes se suben a Storage y sus enlaces quedan en el borrador hasta que se publique un proyecto que las utilice. Un enlace publicado sigue siendo accesible hasta borrar el archivo o revocarlo manualmente.
 - Proyectos grandes: mantener pocas imágenes por caso y links a videos externos para limitar tamaño del documento de Firestore.
 - Alta cantidad de contenido futuro: migrar la colección de proyectos a documentos individuales y mantener un índice público de orden. Evitar hacerlo prematuramente.
@@ -50,7 +50,9 @@ La carga del borrador exige una respuesta del servidor para habilitar la edició
 
 ## SEO sin SSR
 
-El cliente actualiza tags al cambiar de idioma/página. El script local `postbuild.mjs` genera copias HTML indexables a partir de `demoContent`, sitemap y robots. Firestore no puede modificar el HTML que ya está en CDN; para páginas nuevas o previews exactas, publicar una nueva compilación estática. Esto conserva la arquitectura sin backend.
+El cliente actualiza metadatos al cambiar de idioma/página. El script local `postbuild.mjs` lee y valida `portfolio/published` por REST y genera copias HTML indexables, sitemap y robots. Si la lectura falla, detiene la compilación; `SEO_CONTENT_MODE=demo` es la única selección explícita de `demoContent`. Firestore no modifica el HTML que ya está en CDN; después de publicar textos o páginas nuevas hay que compilar y desplegar Hosting.
+
+Las etiquetas admiten `tagsLocalized: {es: string[], en: string[]}` y conservan `tags` como alternativa para JSON anteriores. La revisión `portfolio-editorial-v1` contiene una copia pública de origen y una propuesta. Su importación compara exclusivamente campos editoriales contra el borrador cargado por identificador; conserva los registros privados y aplica traducciones por idioma y por elemento, manteniendo los cambios posteriores. Nunca publica automáticamente.
 
 ## Extensiones futuras
 

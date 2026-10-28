@@ -10,6 +10,7 @@ export type Profile = {
 };
 export type Project = {
   id: string; slug: string; category: ProjectCategory; tags: string[]; cover: string;
+  tagsLocalized?: Record<Locale, string[]>;
   featured: boolean; published: boolean; year: string;
   title: I18nText; summary: I18nText; problem: I18nText; role: I18nText;
   approach: I18nText; outcome: I18nText; learnings: I18nText;
@@ -34,3 +35,5 @@ export type PortfolioContent = {
   profile: Profile; projects: Project[]; experience: Experience[]; education: Education[]; skills: I18nText[]; media: MediaAsset[]; seo: SiteSEO;
 };
 export const t = (value: I18nText, locale: Locale): string => value?.[locale] || value?.es || '';
+export const projectTags = (project: Project, locale: Locale): string[] =>
+  project.tagsLocalized?.[locale] ?? project.tags;

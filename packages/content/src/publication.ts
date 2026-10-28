@@ -12,6 +12,9 @@ export function toPublishedContent(content: PortfolioContent): PortfolioContent 
       slug: project.slug,
       category: project.category,
       tags: [...project.tags],
+      ...(project.tagsLocalized ? {tagsLocalized: {
+        es: [...project.tagsLocalized.es], en: [...project.tagsLocalized.en]
+      }} : {}),
       cover: project.cover,
       featured: project.featured,
       published: true,

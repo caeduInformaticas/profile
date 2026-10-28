@@ -9,6 +9,7 @@ import { Link, useParams } from "react-router-dom";
 import { useEffect } from "react";
 import {
   copy,
+  projectTags,
   t,
   type Locale,
   type PortfolioContent,
@@ -92,7 +93,7 @@ export function ProjectContent({
           <h1>{t(project.title, locale)}</h1>
           <p>{t(project.summary, locale)}</p>
           <div className="tags tags-dark">
-            {project.tags.map((tag) => (
+            {projectTags(project, locale).map((tag) => (
               <span key={tag}>{tag}</span>
             ))}
           </div>

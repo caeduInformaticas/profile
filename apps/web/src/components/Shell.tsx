@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Globe, Menu, X } from "lucide-react";
+import { ArrowUpRight, Globe, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { copy, t } from "@portfolio/content";
@@ -225,10 +225,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 "Product, engineering and purpose.",
               )}
             </span>
-            <Link to={`${base}/admin`}>
-              {words(locale, "Administrar contenido", "Manage content")}
-              <ArrowRight size={14} />
-            </Link>
+            
           </div>
         </div>
       </footer>

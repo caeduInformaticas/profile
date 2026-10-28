@@ -65,7 +65,23 @@ El administrador tiene un espacio independiente del sitio público. Una cuenta s
 
 **Guardar borrador** conserva las ediciones completas. **Vista previa** muestra en memoria el contenido filtrado que se publicará, sin guardarlo en el documento público. **Publicar** abre una revisión con proyectos y recursos incluidos; confirma para hacerlo visible. El editor avisa si intentas salir con cambios sin guardar y bloquea acciones incompatibles durante guardados y subidas.
 
-### Comprobaciones de interfaz
+### Revisión editorial y etiquetas ES/EN
+
+Las etiquetas de cada proyecto se editan con las pestañas **Español / English**. Se guardan en `tagsLocalized` y los JSON anteriores siguen funcionando mediante `tags`. Los nombres de empresas, URLs, identificadores y archivos no necesitan traducirse.
+
+La propuesta editorial está en `artifacts/editorial/revision-editorial.md`; incluye el texto anterior en ambos idiomas, las propuestas ES/EN y las dudas factuales. `portfolio-corregido.json` contiene la propuesta pública completa. **No lo uses para reemplazar un borrador con contenido privado.**
+
+Para aplicar sólo los textos revisados, usa **Importar JSON** con `artifacts/editorial/revision-editorial.json` en el administrador actualizado. Esta revisión compara los campos con la copia revisada, conserva proyectos privados y cambios ajenos a los textos, aplica los elementos sin conflicto y conserva los cambios posteriores por elemento. Primero revisa la propuesta, luego importa, abre la vista previa en ambos idiomas, guarda y publica. Importar no guarda ni publica automáticamente.
+
+Para reproducir la propuesta desde su copia de origen, usa `npm run editorial:prepare`. La copia pública se obtiene con `node scripts/editorial-snapshot.mjs` y se conserva en `artifacts/editorial/published-before.json`; el comando se niega a sobrescribir una copia existente. No vuelvas a obtenerla para ocultar conflictos: revisa los cambios nuevos antes de preparar otra propuesta.
+
+### Contenido para buscadores
+
+`npm run build` consulta `portfolio/published` del proyecto configurado en `VITE_FIREBASE_PROJECT_ID`. Genera el HTML inicial, los metadatos y el sitemap con esos datos públicos. Si falta la configuración o falla la lectura/validación, la compilación se detiene. No usa el borrador ni sustituye un error de producción por contenido demo.
+
+Después de publicar cambios editoriales, ejecuta `npm run build` y `firebase deploy --only hosting` para actualizar también las vistas estáticas para buscadores y enlaces compartidos. La app carga los cambios desde Firestore; el HTML estático sólo cambia con ese despliegue. Para una compilación de demostración explícita sin Firebase usa `npm run build:demo` (`SEO_CONTENT_MODE=demo`).
+
+### Pruebas de interfaz
 
 Después de instalar dependencias, ejecuta `npx playwright install chromium` una vez. `npm run test:ui` verifica navegación, edición bilingüe, vista previa, publicación local y tamaños de pantalla; guarda capturas en `artifacts/ui/`. `npm run test:ui:security` requiere Firebase CLI y Java y verifica el editor contra los emuladores del proyecto de demostración `demo-portfolio-security`. Estas pruebas no modifican el proyecto real.
 
@@ -108,7 +124,8 @@ Para probar las reglas con Auth, Firestore y Storage locales, instala Firebase C
 | Capturas, PDF, videos y enlaces | `/es/admin` → Recursos |
 | SEO y redes sociales | `/es/admin` → SEO y enlaces |
 | Textos del menú/interfaz | `packages/content/src/copy.ts` |
-| Datos iniciales, contenido indexable estático | `packages/content/src/defaults.ts` |
+| Datos demo | `packages/content/src/defaults.ts` |
+| Contenido indexable estático de producción | `portfolio/published`, leído durante `npm run build` |
 | Diseño | `apps/web/src/styles/main.css` |
 | Favicon y vista OG inicial | `apps/web/public/icons/` y `apps/web/public/assets/og-default.png` |
 
@@ -128,13 +145,13 @@ Para asignar una imagen como portada, copia la URL que devuelve Storage en la se
 
 ## SEO, indexación y limitación importante de Firebase client-only
 
-El `index.html` incluye: `title`, descripción, viewport, robots, canonical, hreflang ES/EN, Open Graph, Twitter Card, favicon, manifest y tema. `scripts/postbuild.mjs` genera HTML inicial indexable para el contenido demo (ES/EN y páginas de los proyectos), `sitemap.xml`, `robots.txt`, e incluye Schema.org (`Person` / `CreativeWork`).
+El `index.html` incluye: `title`, descripción, viewport, robots, canonical, hreflang ES/EN, Open Graph, Twitter Card, favicon, manifest y tema. `scripts/postbuild.mjs` genera HTML inicial indexable desde el documento público real (ES/EN y páginas de los proyectos), `sitemap.xml`, `robots.txt`, e incluye Schema.org (`Person` / `CreativeWork`). Sólo `SEO_CONTENT_MODE=demo` selecciona datos de demostración.
 
 **Limitación real:** cambios publicados sólo en Firestore son visibles en el navegador mediante el SDK, pero los robots de redes sociales y buscadores que no ejecuten JS pueden seguir viendo los datos de la **última compilación**. Para que un proyecto nuevo y el SEO de textos nuevos queden indexados de forma robusta sin SSR/backend:
 
-1. Exporta el contenido del panel en JSON.
-2. Sincroniza los campos aprobados a `packages/content/src/defaults.ts` (o automatiza este paso con un script local seguro).
-3. Ejecuta `npm run build` y `firebase deploy --only hosting`.
+1. Revisa el contenido y publícalo desde el administrador.
+2. Ejecuta `npm run build`: leerá y validará `portfolio/published`.
+3. Ejecuta `firebase deploy --only hosting` para actualizar las páginas estáticas.
 
 No basta con editar sólo `seo` en Firestore para modificar los previews sociales. Esto es una limitación del hosting estático + CMS client-side, no un fallo de código. Para contenido con publicación frecuente y SEO automático por proyecto, cambiaría a generación estática en CI con origen editorial o a SSR, pero eso excede la restricción actual de Firebase SDK client-only.
 

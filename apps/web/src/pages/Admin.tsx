@@ -34,6 +34,8 @@ import {
   demoContent,
   t,
   toPublishedContent,
+  isEditorialReview,
+  mergeEditorialReview,
   type Locale,
   type PortfolioContent,
 } from "@portfolio/content";
@@ -374,6 +376,30 @@ export default function Admin() {
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("content/invalid");
       const candidate: unknown = JSON.parse(await file.text());
+      if (isEditorialReview(candidate)) {
+        if (!data) throw new Error('content/invalid');
+        const merged = mergeEditorialReview(data, candidate);
+        if (merged.conflicts.length) {
+          setError(w(
+            'La propuesta tiene conflictos con cambios posteriores. Se conservaron esos campos y se pueden aplicar los demás. Revisa: ',
+            'The proposal conflicts with newer edits. Those fields were preserved and the other changes can be applied. Review: ',
+          ) + merged.conflicts.join(', '));
+        }
+        setConfirm({
+          title: w('¿Aplicar la revisión editorial?', 'Apply the editorial review?'),
+          description: w(
+            `Se actualizarán ${merged.changes} campos sin conflicto. Los campos señalados conservarán tus cambios actuales. Revisa la vista previa antes de guardar o publicar.`,
+            `${merged.changes} conflict-free text and tag fields will be updated. Flagged fields will keep your current edits. Review the preview before saving or publishing.`,
+          ),
+          label: w('Aplicar textos revisados', 'Apply reviewed text'),
+          action: () => {
+            setData(merged.data);
+            setError('');
+            setMessage(w('Revisión aplicada al editor. Revisa ambos idiomas antes de guardar.', 'Review applied to the editor. Check both languages before saving.'));
+          },
+        });
+        return;
+      }
       if (!validateContent(candidate)) throw new Error("content/invalid");
       setConfirm({
         title: w(

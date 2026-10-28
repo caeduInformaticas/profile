@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CloudUpload, FileImage, ImageIcon, Link as LinkIcon, Plus } from "lucide-react";
 import {
   t,
+  projectTags,
   type AssetType,
   type Experience,
   type I18nText,
@@ -348,14 +349,16 @@ export function ProjectsEditor({
               )}
             />
             <Field
-              label={w(
+              label={`${w(
                 "Etiquetas, separadas por comas",
                 "Tags, separated by commas",
-              )}
-              value={project.tags.join(", ")}
+              )} · ${language.toUpperCase()}`}
+              value={projectTags(project, language).join(", ")}
               onChange={(value) =>
                 update(project.id, (item) => {
-                  item.tags = value.split(",").map((tag) => tag.trim());
+                  item.tagsLocalized ??= { es: [...item.tags], en: [...item.tags] };
+                  item.tagsLocalized[language] = value.split(",").map((tag) => tag.trim());
+                  if (language === "es") item.tags = [...item.tagsLocalized.es];
                 })
               }
             />

@@ -745,26 +745,59 @@
 .contact-options {
   display: grid;
 }
-.contact-options a {
+.contact-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 90px;
+  border-bottom: 1px solid #9bb5a6;
+  padding: 12px 4px;
+}
+.contact-option-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  min-height: 90px;
-  border-bottom: 1px solid #9bb5a6;
-  padding: 20px 4px;
+  min-width: 0;
+  min-height: 62px;
   transition: transform var(--fast);
 }
-.contact-options a:hover {
+.contact-option-link:hover {
   transform: translateX(5px);
 }
-.contact-options a > span {
+.contact-option-link > span {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
   font-size: 1.1rem;
   font-weight: 600;
+}
+.copy-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #8eaa9b;
+  border-radius: 999px;
+  color: #29483d;
+  background: #e8f2e4;
+  font-size: 0.74rem;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background var(--fast), color var(--fast), transform var(--fast);
+}
+.copy-link-button:hover {
+  color: #10251e;
+  background: #f5faef;
+  transform: translateY(-1px);
+}
+.copy-link-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 .contact-options small {
   display: block;
@@ -1237,6 +1270,14 @@
   }
 }
 @media (max-width: 599px) {
+  .contact-option {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding-block: 14px;
+  }
+  .copy-link-button {
+    justify-self: start;
+  }
   .brand-label {
     font-size: 0.54rem;
   }
@@ -1420,7 +1461,7 @@
   .contact-grid h2 {
     font-size: 2.2rem;
   }
-  .contact-options a {
+  .contact-option-link {
     min-height: 84px;
   }
   .footer-top {

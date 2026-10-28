@@ -3,7 +3,7 @@ const emulators = process.env.UI_EMULATORS === "true";
 const port = emulators ? 4176 : 4175;
 export default defineConfig({
   testDir: "./tests/browser",
-  testMatch: emulators ? "admin-security.spec.ts" : "ui.spec.ts",
+  testMatch: emulators ? "admin-security.spec.ts" : ["ui.spec.ts", "editorial.spec.ts"],
   timeout: 60000,
   expect: { timeout: 10000 },
   fullyParallel: false,
