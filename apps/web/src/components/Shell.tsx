@@ -1,3 +1,5 @@
+import { PrivacyButton } from "./PrivacyControls";
+import { track } from "../lib/telemetry";
 import { ArrowUpRight, Globe, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -114,6 +116,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="header-actions">
             <Link
               className="language-switch"
+              onClick={() => track("language_change", { language: otherLocale })}
               to={localeTarget}
               lang={otherLocale}
               aria-label={words(
@@ -178,7 +181,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 </Link>
               ),
             )}
-            <Link className="mobile-language" to={localeTarget}>
+            <Link className="mobile-language" to={localeTarget} onClick={() => track("language_change", { language: otherLocale })}>
               <Globe size={18} />
               {otherLocale === "en" ? "View in English" : "Ver en español"}
             </Link>
@@ -207,6 +210,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   <a
                     key={item.label}
                     href={safeUrl(item.url)!}
+                    onClick={() => item.label === "LinkedIn" || item.label === "GitHub" ? track("contact_click", { channel: item.label.toLowerCase() }) : track("resume_click")}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -217,6 +221,8 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="footer-bottom">
+            <PrivacyButton locale={locale} />
+            <Link to={`/${locale}/privacy`}>{words(locale, "Privacidad", "Privacy")}</Link>
             <span>
               © {new Date().getFullYear()} ·{" "}
               {words(

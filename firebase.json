@@ -4,13 +4,17 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "cleanUrls": true,
     "trailingSlash": false,
-    "rewrites": [{ "source": "**", "destination": "/index.html" }],
+    "rewrites": [
+      { "source": "/api/telemetry", "function": { "functionId": "telemetry", "region": "us-central1" } },
+      { "source": "**", "destination": "/index.html" }
+    ],
     "headers": [
       {"source": "**/*.@(js|css|svg|woff2)", "headers": [{"key": "Cache-Control", "value": "public,max-age=31536000,immutable"}]},
       {"source": "/index.html", "headers": [{"key": "Cache-Control", "value": "public,max-age=0,must-revalidate"}, {"key": "X-Content-Type-Options", "value": "nosniff"}, {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}]}
     ]
   },
+  "functions": [{ "source": "apps/telemetry", "codebase": "telemetry", "runtime": "nodejs22", "predeploy": ["npm run build:telemetry"], "ignore": ["node_modules", ".git", "src", "tsconfig.json", ".env.example", "*.log"] }],
   "firestore": { "rules": "firestore.rules" },
   "storage": { "rules": "storage.rules" },
-  "emulators": { "auth": {"port":9099}, "firestore": {"port":8080}, "storage":{"port":9199}, "hosting":{"port":5000}, "ui":{"enabled":true,"port":4000} }
+  "emulators": { "auth": {"port":9099}, "firestore": {"port":8080}, "storage":{"port":9199}, "functions":{"port":5001}, "hosting":{"port":5000}, "ui":{"enabled":true,"port":4000} }
 }

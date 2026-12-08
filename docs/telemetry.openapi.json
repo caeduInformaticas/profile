@@ -1,0 +1,1347 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Portfolio basic telemetry",
+    "version": "1.0.0",
+    "description": "Public, best-effort aggregate statistics. No authentication, cookies, visitor IDs or retries. Origin validation is not authentication."
+  },
+  "servers": [
+    {
+      "url": "https://YOUR-PROJECT.web.app"
+    }
+  ],
+  "paths": {
+    "/api/telemetry": {
+      "post": {
+        "operationId": "collectTelemetry",
+        "security": [],
+        "description": "Same-origin JSON POST, maximum 16384 UTF-8 bytes and 20 events. No unknown fields or free text. 204 may also mean collection was administratively disabled. The client never retries. Technical infrastructure logs are separate from the statistical payload.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "Must exactly match a configured production origin."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "schema": {
+                    "type": "integer",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  "events": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "page_view"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {},
+                              "required": [],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "project_view"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "project_id": {
+                                  "type": "string",
+                                  "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+                                }
+                              },
+                              "required": [
+                                "project_id"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "section_view"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "section": {
+                                  "type": "string",
+                                  "enum": [
+                                    "hero",
+                                    "projects",
+                                    "about",
+                                    "experience",
+                                    "education",
+                                    "contact",
+                                    "ai",
+                                    "challenge",
+                                    "role",
+                                    "process",
+                                    "results",
+                                    "gallery"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "section"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "scroll_depth"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "percent": {
+                                  "type": "integer",
+                                  "enum": [
+                                    25,
+                                    50,
+                                    75,
+                                    90
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "percent"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "project_filter"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "category": {
+                                  "type": "string",
+                                  "enum": [
+                                    "all",
+                                    "product",
+                                    "fintech",
+                                    "ai",
+                                    "engineering",
+                                    "b2b",
+                                    "platform",
+                                    "other"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "category"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "experience_expand"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "resource_id": {
+                                  "type": "string",
+                                  "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+                                }
+                              },
+                              "required": [
+                                "resource_id"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "language_change"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "es",
+                                    "en"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "language"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "resume_click"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {},
+                              "required": [],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "contact_click"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "channel": {
+                                  "type": "string",
+                                  "enum": [
+                                    "email",
+                                    "linkedin",
+                                    "github"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "channel"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "contact_copy"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "channel": {
+                                  "type": "string",
+                                  "enum": [
+                                    "email",
+                                    "linkedin",
+                                    "github"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "channel"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "resource_open"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "resource_id": {
+                                  "type": "string",
+                                  "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "image",
+                                    "video",
+                                    "document",
+                                    "link"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "resource_id",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "video_start"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "resource_id": {
+                                  "type": "string",
+                                  "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+                                }
+                              },
+                              "required": [
+                                "resource_id"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "video_progress"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "resource_id": {
+                                  "type": "string",
+                                  "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+                                },
+                                "percent": {
+                                  "type": "integer",
+                                  "enum": [
+                                    25,
+                                    50,
+                                    75
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "resource_id",
+                                "percent"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "video_complete"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "resource_id": {
+                                  "type": "string",
+                                  "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+                                }
+                              },
+                              "required": [
+                                "resource_id"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "exception"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "operation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "render",
+                                    "global",
+                                    "promise",
+                                    "content_load",
+                                    "resource_load",
+                                    "login",
+                                    "logout",
+                                    "draft_load",
+                                    "save",
+                                    "publish",
+                                    "upload",
+                                    "import"
+                                  ]
+                                },
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "permission_denied",
+                                    "network",
+                                    "quota",
+                                    "invalid_content",
+                                    "not_published",
+                                    "auth",
+                                    "resource",
+                                    "unknown"
+                                  ]
+                                },
+                                "fatal": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "operation",
+                                "code",
+                                "fatal"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "performance"
+                              ]
+                            },
+                            "page": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "project",
+                                "privacy",
+                                "not_found"
+                              ]
+                            },
+                            "locale": {
+                              "type": "string",
+                              "enum": [
+                                "es",
+                                "en"
+                              ]
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,48}$"
+                            },
+                            "device": {
+                              "type": "string",
+                              "enum": [
+                                "desktop",
+                                "mobile",
+                                "tablet"
+                              ]
+                            },
+                            "browser": {
+                              "type": "string",
+                              "enum": [
+                                "chrome",
+                                "safari",
+                                "firefox",
+                                "edge",
+                                "other"
+                              ]
+                            },
+                            "params": {
+                              "type": "object",
+                              "properties": {
+                                "metric": {
+                                  "type": "string",
+                                  "enum": [
+                                    "LCP",
+                                    "CLS",
+                                    "INP",
+                                    "FCP",
+                                    "TTFB",
+                                    "content_load"
+                                  ]
+                                },
+                                "value": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 600000
+                                }
+                              },
+                              "required": [
+                                "metric",
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "page",
+                            "locale",
+                            "version",
+                            "device",
+                            "browser",
+                            "params"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "schema",
+                  "events"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "schema": 1,
+                "events": [
+                  {
+                    "name": "contact_click",
+                    "page": "home",
+                    "locale": "es",
+                    "version": "1.0.0",
+                    "device": "desktop",
+                    "browser": "chrome",
+                    "params": {
+                      "channel": "linkedin"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted, or collection disabled. No response body."
+          },
+          "400": {
+            "description": "Invalid JSON or schema."
+          },
+          "403": {
+            "description": "Origin or fetch metadata rejected."
+          },
+          "405": {
+            "description": "Method not allowed."
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB."
+          },
+          "415": {
+            "description": "Unsupported content type."
+          },
+          "429": {
+            "description": "Per-instance rate limit exceeded. Retry-After: 1. Clients must not retry telemetry."
+          },
+          "503": {
+            "description": "Collector unavailable. Do not retry."
+          }
+        }
+      }
+    }
+  }
+}

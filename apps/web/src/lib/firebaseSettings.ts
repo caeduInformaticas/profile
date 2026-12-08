@@ -11,4 +11,5 @@ export const firebaseConfig = {
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
   appId: env.VITE_FIREBASE_APP_ID,
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID,
 };

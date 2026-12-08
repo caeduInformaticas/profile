@@ -6,7 +6,8 @@ import {
   Lightbulb,
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { markProjectViewed } from "../lib/telemetry";
 import {
   copy,
   projectTags,
@@ -28,6 +29,13 @@ export default function ProjectPage() {
   const project = content.projects.find(
     (item) => item.slug === slug && item.published,
   );
+  const lastProject = useRef("");
+  useEffect(() => {
+    if (project && lastProject.current !== `${locale}:${project.id}`) {
+      lastProject.current = `${locale}:${project.id}`;
+      markProjectViewed(project.id);
+    }
+  }, [project, locale]);
   useEffect(() => {
     if (project) updateSEO(content, locale, project);
   }, [content, locale, project]);

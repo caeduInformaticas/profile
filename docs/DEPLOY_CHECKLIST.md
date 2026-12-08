@@ -1,5 +1,17 @@
 # Checklist previo a publicar
 
+## Analítica
+
+- [ ] Desplegué primero Functions `telemetry` con los orígenes exactos de producción.
+- [ ] Revisé `docs/ANALITICA.md`, sus costos y el presupuesto de referencia de US$5.
+- [ ] Vinculé Hosting con Cloud Logging y comprobé retención de 30 días y acceso restringido.
+- [ ] Antes de habilitar GA4, desactivé Medición mejorada, publicidad y Google Signals; retención de eventos/usuarios de 2 meses sin reinicio por actividad.
+- [ ] Probé las cuatro combinaciones de preferencias y Global Privacy Control, sin login.
+- [ ] Comprobé eventos propios en Logging, recepción en GA4/Performance cuando se aceptan y ausencia de envíos al desactivar ambas capas del navegador.
+- [ ] No desplegué contenido demo ni el modo `telemetry-test`.
+
+## Contenido y aplicación
+
 - [ ] Ingresé mi dominio real en `VITE_SITE_URL`, redes de contacto y foto autorizada.
 - [ ] Reemplacé todas las imágenes `*-demo.svg` y enlaces de ejemplo.
 - [ ] Actualicé textos bilingües y corregí fechas de experiencia.

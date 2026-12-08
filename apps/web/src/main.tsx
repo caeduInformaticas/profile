@@ -17,8 +17,18 @@ import { Notice, PageLoader, words } from "./components/UI";
 import Home from "./pages/Home";
 import ProjectPage from "./pages/ProjectPage";
 import { NotFound } from "./pages/NotFound";
+import Privacy from "./pages/Privacy";
+import { PrivacyControls } from "./components/PrivacyControls";
+import { ErrorBoundary, RouteError } from "./components/ErrorBoundary";
+import { installVitals, PublicMeasurement, TelemetryNavigation } from "./components/Telemetry";
+import { initializeTelemetry, setTelemetryRoute } from "./lib/telemetry";
 import "./styles/main.css";
 const Admin = lazy(() => import("./pages/Admin"));
+initializeTelemetry();
+setTelemetryRoute(location.pathname, "initial");
+installVitals();
+
+function AppRoot() { return <><TelemetryNavigation /><Outlet /></>; }
 
 function LocaleRoot() {
   const { locale } = useParams();
@@ -35,6 +45,7 @@ function PublicLayout() {
   const unavailable = error.includes("content/not-published");
   return (
     <Shell>
+      <PublicMeasurement ready={!loading && hasContent} />
       <NavigationEffects ready={!loading && hasContent} />
       {!hasContent ? (
         loading || refreshing ? (
@@ -115,8 +126,9 @@ function RouteNotFound() {
 }
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <>
+    <Route element={<AppRoot />} errorElement={<RouteError />}>
       <Route path="/" element={<Navigate to="/es" replace />} />
+      <Route path="/:locale/privacy" element={<Privacy />} />
       <Route path="/:locale" element={<LocaleRoot />}>
         <Route element={<PublicLayout />}>
           <Route index element={<Home />} />
@@ -135,7 +147,7 @@ const router = createBrowserRouter(
           }
         />
       </Route>
-    </>,
+    </Route>,
   ),
 );
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -143,6 +155,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <a className="skip-link" href="#main-content">
       Saltar al contenido / Skip to content
     </a>
-    <RouterProvider router={router} />
+    <ErrorBoundary><RouterProvider router={router} /></ErrorBoundary>
+    <PrivacyControls />
   </React.StrictMode>,
 );

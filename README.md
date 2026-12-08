@@ -4,6 +4,8 @@ Sitio bilingüe **es-BO / en**, pensado para reclutadores de Technical Product M
 
 Guía extendida de arquitectura: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
+Analítica sin login: [`docs/ANALITICA.md`](docs/ANALITICA.md) describe el recolector propio en Functions, las preferencias ES/EN, Analytics/Performance opcionales, IP/ubicación en Hosting, consultas y controles de costo. Las tres capas se configuran de forma independiente.
+
 ## Estructura
 
 ```text

@@ -1,0 +1,25 @@
+/** Shared by the React page and its static, no-Firestore-required snapshot. */
+export const privacyCopy = {
+  es: {
+    title: "Privacidad y medición",
+    intro: "Puedes explorar este portafolio sin crear una cuenta. Utilizamos tres capas de medición diferentes.",
+    sections: [
+      ["Registros técnicos del sitio", "Firebase Hosting y Google Cloud pueden registrar tu IP pública, país y ciudad aproximados, navegador, URL solicitada, estado HTTP y tiempo de respuesta. Estos registros sirven para operar y diagnosticar el sitio, se conservan durante 30 días y no se desactivan con las preferencias de analítica. Una IP no identifica por sí sola a una persona ni su domicilio."],
+      ["Estadísticas básicas", "Cuando están habilitadas, contamos páginas, clics, secciones, reproducciones de videos y errores, y medimos tiempos de carga. Se envían a un recolector propio en Google Cloud, sin cookies de seguimiento, identificadores persistentes ni perfiles individuales. Los registros estadísticos se conservan durante 30 días. Puedes desactivarlas en Preferencias de privacidad; Global Privacy Control también las desactiva. Los registros técnicos de transporte pueden contener IP aunque el contenido estadístico no la incluya."],
+      ["Analítica opcional de Google", "Solo después de aceptar activamos Google Analytics y Firebase Performance. Analytics puede utilizar cookies e identificadores seudónimos para medir sesiones e interacciones. No activamos publicidad ni Google Signals. La retención configurada para datos de eventos y usuarios en Analytics es de dos meses; esto no limita del mismo modo los informes agregados. Performance tiene su propia retención gestionada por Firebase."],
+      ["Tus preferencias", "Aceptar o rechazar la analítica opcional no cambia por sí solo las estadísticas básicas. Puedes configurar ambas por separado, y navegar con ambas desactivadas. Guardamos tu elección durante seis meses; si tu navegador no permite almacenamiento, solo se mantiene durante la página actual. Retirar una autorización detiene nuevas mediciones, pero no borra lo ya enviado ni recupera solicitudes que ya estaban en tránsito."],
+      ["Datos y límites", "No enviamos contraseñas, correos, texto copiado, borradores, archivos privados ni URLs con tokens al recolector estadístico. Los registros nativos de Hosting pueden contener la URL completa: no incluyas información sensible en enlaces. Los datos se procesan en servicios de Google Cloud; el recolector se ejecuta en Estados Unidos. Usar un recolector propio no implica una exención universal de requisitos de privacidad. Los bloqueadores y fallos de red pueden impedir mediciones."],
+    ],
+  },
+  en: {
+    title: "Privacy and measurement",
+    intro: "You can explore this portfolio without an account. We use three separate measurement layers.",
+    sections: [
+      ["Technical site logs", "Firebase Hosting and Google Cloud may log your public IP, approximate country and city, browser, requested URL, HTTP status and response time. These logs support site operations and troubleshooting, are retained for 30 days, and are not disabled by analytics preferences. An IP alone does not identify a person or their home."],
+      ["Basic statistics", "When enabled, we count pages, clicks, sections, video playback and errors, and measure loading times. These are sent to our own collector in Google Cloud, without tracking cookies, persistent identifiers or individual profiles. Statistical logs are retained for 30 days. You can disable them in Privacy preferences; Global Privacy Control also disables them. Technical transport logs may contain IP addresses even though the statistical payload does not."],
+      ["Optional Google analytics", "We enable Google Analytics and Firebase Performance only after you accept. Analytics may use cookies and pseudonymous identifiers to measure sessions and interactions. We do not enable advertising or Google Signals. Analytics event and user data retention is configured to two months; aggregated reports are not limited in the same way. Performance has its own Firebase-managed retention."],
+      ["Your preferences", "Accepting or rejecting optional analytics does not by itself change basic statistics. You can configure them separately and browse with both disabled. Your choice is saved for six months; if storage is unavailable it lasts only for the current page. Withdrawing permission stops new measurements but does not delete information already sent or recall requests already in transit."],
+      ["Data and limitations", "We do not send passwords, email addresses, clipboard contents, drafts, private files or token-bearing URLs to the statistics collector. Native Hosting logs may contain full URLs: do not put sensitive information in links. Data is processed by Google Cloud services; our collector runs in the United States. An internal collector is not a universal exemption from privacy requirements. Blockers and network failures may prevent measurement."],
+    ],
+  },
+} as const;

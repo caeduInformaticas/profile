@@ -1,0 +1,14 @@
+.privacy-banner { position: fixed; z-index: 90; bottom: 16px; left: 16px; right: 16px; margin: auto; max-width: 1000px; padding: 20px; border: 1px solid #b8c2ca; border-radius: 16px; background: #f8faf8; color: #18232d; box-shadow: 0 8px 40px #0003; font-size: .875rem; }
+.privacy-banner p { margin: 6px 0 12px; line-height: 1.5; }
+.privacy-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.privacy-banner .button { color: #18232d; background: #fff; border: 1px solid #68747c; }
+.privacy-link { background: none; border: 0; font: inherit; cursor: pointer; }
+.privacy-options label { display: flex; align-items: center; gap: 10px; font-weight: 650; }
+.privacy-options input { width: 20px; height: 20px; accent-color: #315f49; }
+.privacy-options p { margin: 10px 0 24px; line-height: 1.65; }
+.privacy-page { max-width: 840px; padding-top: 48px; padding-bottom: 100px; }
+.privacy-page nav { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 40px; }
+.privacy-page h1 { font-size: clamp(2rem, 6vw, 3.5rem); }
+.privacy-page section { margin-top: 36px; }
+.privacy-page p { line-height: 1.8; }
+@media (max-width: 600px) { .privacy-banner { bottom: 8px; left: 8px; right: 8px; padding: 14px; max-height: 46vh; overflow-y: auto; } .privacy-actions { gap: 8px; } .privacy-actions .button { font-size: .75rem; padding: 9px 12px; } }

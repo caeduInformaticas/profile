@@ -13,6 +13,7 @@ import {
   type PortfolioContent,
 } from "@portfolio/content";
 import { loadPublished } from "../lib/repository";
+import { reportError, startOperation } from "../lib/telemetry";
 type ContentState = {
   content: PortfolioContent;
   loading: boolean;
@@ -43,6 +44,7 @@ export function PortfolioProvider({
   useEffect(() => {
     let active = true;
     if (counter > 0) setRefreshing(true);
+    const finish = startOperation("content_load");
     loadPublished()
       .then((result) => {
         if (active) {
@@ -53,12 +55,14 @@ export function PortfolioProvider({
         }
       })
       .catch((reason) => {
+        if (active) reportError(reason, "content_load");
         if (active)
           setError(
             reason instanceof Error ? reason.message : "content/unavailable",
           );
       })
       .finally(() => {
+        if (active) finish();
         if (active) {
           setLoading(false);
           setRefreshing(false);

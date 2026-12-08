@@ -10,14 +10,18 @@
     "dev": "npm run dev --workspace @portfolio/web",
     "build": "npm run build --workspace @portfolio/web && node scripts/postbuild.mjs",
     "preview": "npm run preview --workspace @portfolio/web",
-    "typecheck": "npm run typecheck --workspace @portfolio/web",
+    "typecheck": "npm run typecheck --workspace @portfolio/web && npm run typecheck --workspace @portfolio/telemetry-functions",
+    "build:telemetry": "npm run build --workspace @portfolio/telemetry-functions",
+    "test:telemetry": "node --test tests/telemetry.test.mjs",
+    "telemetry:contract": "node scripts/telemetry-contract.mjs",
+    "test:ui:telemetry": "playwright test --config playwright.telemetry.config.ts",
     "test:publication": "node --test tests/publication.test.mjs tests/validation.test.mjs tests/editorial.test.mjs",
     "editorial:prepare": "node scripts/prepare-editorial.mjs",
     "build:demo": "SEO_CONTENT_MODE=demo npm run build",
     "test:security": "firebase emulators:exec --only auth,firestore,storage --project demo-portfolio-security \"node scripts/security-emulator.test.mjs\"",
     "test:ui": "playwright test",
     "test:ui:security": "firebase emulators:exec --only auth,firestore,storage --project demo-portfolio-security \"UI_EMULATORS=true playwright test\"",
-    "check": "npm run typecheck && npm run build"
+    "check": "npm run typecheck && npm run build && npm run build:telemetry"
   },
   "engines": {
     "node": ">=22.18.0"

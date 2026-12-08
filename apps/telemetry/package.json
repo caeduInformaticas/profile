@@ -1,0 +1,13 @@
+{
+  "name": "@portfolio/telemetry-functions",
+  "private": true,
+  "version": "1.0.0",
+  "main": "lib/index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/index.ts --bundle --platform=node --target=node22 --format=cjs --packages=external --outfile=lib/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "firebase-functions": "^6.0.0" },
+  "devDependencies": { "@types/node": "^22.0.0", "esbuild": "^0.25.0", "typescript": "^7.0.2" }
+}

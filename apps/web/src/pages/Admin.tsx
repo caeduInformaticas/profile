@@ -1,3 +1,5 @@
+import { reportError, startOperation } from "../lib/telemetry";
+import { PrivacyButton } from "../components/PrivacyControls";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate } from "react-router-dom";
 import {
@@ -164,6 +166,7 @@ export default function Admin() {
       })
       .catch((reason) => {
         if (current) {
+          reportError(reason, "draft_load");
           setLoadState(
             /permission-denied/.test(String(reason?.code)) ? "denied" : "error",
           );
@@ -221,6 +224,7 @@ export default function Admin() {
       provider.setCustomParameters({ prompt: "select_account" });
       await signInWithPopup(auth, provider);
     } catch (reason) {
+      reportError(reason, "login");
       setError(errorMessage(reason, locale));
     } finally {
       setBusy(null);
@@ -229,9 +233,10 @@ export default function Admin() {
   function logout() {
     const action = () => {
       if (auth)
-        void signOut(auth).catch((reason) =>
-          setError(errorMessage(reason, locale)),
-        );
+        void signOut(auth).catch((reason) => {
+          reportError(reason, "logout");
+          setError(errorMessage(reason, locale));
+        });
     };
     if (dirty)
       setConfirm({
@@ -251,6 +256,7 @@ export default function Admin() {
     setBusy(kind);
     setError("");
     setMessage("");
+    const finishOperation = startOperation(kind === "save" ? "save" : "publish");
     try {
       const saved =
         kind === "save" ? await saveDraft(data) : await publish(data);
@@ -278,8 +284,10 @@ export default function Admin() {
               ),
       );
     } catch (reason) {
+      reportError(reason, kind === "save" ? "save" : "publish");
       setError(errorMessage(reason, locale));
     } finally {
+      finishOperation();
       setBusy(null);
     }
   }
@@ -325,6 +333,7 @@ export default function Admin() {
     }
     setBusy("upload");
     setUpload({ id, progress: 0 });
+    const finishOperation = startOperation("upload");
     setError("");
     setMessage("");
     try {
@@ -364,8 +373,10 @@ export default function Admin() {
         ),
       );
     } catch (reason) {
+      reportError(reason, "upload");
       setError(errorMessage(reason, locale));
     } finally {
+      finishOperation();
       setBusy(null);
       setUpload(null);
     }
@@ -422,7 +433,8 @@ export default function Admin() {
           setError("");
         },
       });
-    } catch {
+    } catch (reason) {
+      reportError(reason, "import");
       setError(
         w(
           "No se pudo importar el archivo. Usa un JSON de portafolio válido con los campos ES y EN.",
@@ -549,6 +561,7 @@ export default function Admin() {
             </span>
           </button>
           <div className="admin-topbar-actions">
+            <PrivacyButton locale={locale} />
             <button
               className="button button-small button-ghost"
               onClick={() => navigate(`/${locale}`)}

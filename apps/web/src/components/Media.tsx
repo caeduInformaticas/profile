@@ -6,7 +6,8 @@ import {
   Play,
   AlertCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
+import { reportError, track, measurementAllowed } from "../lib/telemetry";
 import { t, type Locale, type MediaAsset } from "@portfolio/content";
 import { safeUrl, safeYoutubeEmbed } from "../lib/youtube";
 import { Picture, words } from "./UI";
@@ -21,6 +22,8 @@ export function MediaCard({
     embed = media.kind === "video" ? safeYoutubeEmbed(media.url || "") : null;
   const [videoError, setVideoError] = useState(false),
     [nativeVideoError, setNativeVideoError] = useState(false);
+  const milestones = useRef(new Set<number>());
+  useEffect(() => { milestones.current.clear(); }, [media.id, url]);
   const isDrive = url && new URL(url).hostname === "drive.google.com",
     isNativeVideo = media.kind === "video" && Boolean(url) && !embed;
   const Icon =
@@ -56,7 +59,7 @@ export function MediaCard({
             referrerPolicy="strict-origin-when-cross-origin"
             allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
-            onError={() => setVideoError(true)}
+            onError={() => { setVideoError(true); reportError(null, "resource_load"); }}
           />
         </div>
       )}
@@ -66,7 +69,16 @@ export function MediaCard({
             controls
             preload="metadata"
             poster={safeUrl(media.posterUrl || "") || undefined}
-            onError={() => setNativeVideoError(true)}
+            onError={() => { setNativeVideoError(true); reportError(null, "resource_load"); }}
+            onPlay={() => { if (measurementAllowed() && !milestones.current.has(0)) { milestones.current.add(0); track("video_start", { resource_id: media.id }); } }}
+            onTimeUpdate={(event) => {
+              const video = event.currentTarget;
+              if (!measurementAllowed() || !Number.isFinite(video.duration) || video.duration <= 0) return;
+              for (const percent of [25, 50, 75]) if (video.currentTime / video.duration * 100 >= percent && !milestones.current.has(percent)) {
+                milestones.current.add(percent); track("video_progress", { resource_id: media.id, percent });
+              }
+            }}
+            onEnded={() => { if (measurementAllowed() && !milestones.current.has(100)) { milestones.current.add(100); track("video_complete", { resource_id: media.id }); } }}
             aria-label={t(media.title, locale)}
           >
             <source src={url || ""} type="video/mp4" />
@@ -89,6 +101,7 @@ export function MediaCard({
           <a
             className="text-link"
             href={url}
+            onClick={() => track("resource_open", { resource_id: media.id, kind: media.kind })}
             target="_blank"
             rel="noopener noreferrer"
           >

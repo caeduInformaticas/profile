@@ -30,15 +30,18 @@ import { useReveal } from "../hooks/useNavigation";
 import { updateSEO } from "../lib/seo";
 import { safeUrl } from "../lib/youtube";
 import { Picture, isSample, portraitSource, words } from "../components/UI";
+import { track } from "../lib/telemetry";
 
 function CopyLinkButton({
   value,
   label,
   copiedLabel,
+  channel,
 }: {
   value: string;
   label: string;
   copiedLabel: string;
+  channel: "email" | "linkedin" | "github";
 }) {
   const [copied, setCopied] = useState(false);
   async function copyLink() {
@@ -52,10 +55,12 @@ function CopyLinkButton({
         input.style.opacity = "0";
         document.body.append(input);
         input.select();
-        document.execCommand("copy");
+        const copied = document.execCommand("copy");
         input.remove();
+        if (!copied) throw new Error("clipboard/unavailable");
       }
       setCopied(true);
+      track("contact_copy", { channel });
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
       setCopied(false);
@@ -178,6 +183,7 @@ export function HomeContent({
                 <a
                   className="button button-on-dark"
                   href={resume}
+                  onClick={() => track("resume_click")}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -290,7 +296,7 @@ export function HomeContent({
                   key={category}
                   className={`filter-button ${filter === category ? "is-active" : ""}`}
                   aria-pressed={filter === category}
-                  onClick={() => setFilter(category)}
+                  onClick={() => { setFilter(category); if (category !== filter) track("project_filter", { category }); }}
                 >
                   {c[category]}
                 </button>
@@ -338,7 +344,7 @@ export function HomeContent({
                 </p>
                 <button
                   className="button button-secondary"
-                  onClick={() => setFilter("all")}
+                  onClick={() => { setFilter("all"); track("project_filter", { category: "all" }); }}
                 >
                   {words(locale, "Ver todos", "View all")}
                 </button>
@@ -445,7 +451,7 @@ export function HomeContent({
                       className="experience-trigger"
                       aria-expanded={open}
                       aria-controls={detailsId}
-                      onClick={() => setExpanded(open ? null : item.id)}
+                      onClick={() => { setExpanded(open ? null : item.id); if (!open) track("experience_expand", { resource_id: item.id }); }}
                     >
                       <span className="experience-number">
                         {String(index + 1).padStart(2, "0")}
@@ -532,7 +538,7 @@ export function HomeContent({
               !p.email.includes("tu-dominio") &&
               /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email) && (
                 <div className="contact-option">
-                  <a className="contact-option-link" href={`mailto:${p.email.trim()}`}>
+                  <a className="contact-option-link" href={`mailto:${p.email.trim()}`} onClick={() => track("contact_click", { channel: "email" })}>
                   <span>
                     <Mail size={20} />
                     {c.emailMe}
@@ -542,6 +548,7 @@ export function HomeContent({
                   </a>
                   <CopyLinkButton
                     value={p.email.trim()}
+                    channel="email"
                     label={words(locale, "Copiar correo", "Copy email")}
                     copiedLabel={words(locale, "Correo copiado", "Email copied")}
                   />
@@ -549,7 +556,7 @@ export function HomeContent({
               )}
             {linkedin && (
               <div className="contact-option">
-                <a className="contact-option-link" href={linkedin} target="_blank" rel="noopener noreferrer">
+                <a className="contact-option-link" href={linkedin} target="_blank" rel="noopener noreferrer" onClick={() => track("contact_click", { channel: "linkedin" })}>
                 <span>
                   LinkedIn
                   <small>
@@ -564,6 +571,7 @@ export function HomeContent({
                 </a>
                 <CopyLinkButton
                   value={linkedin}
+                  channel="linkedin"
                   label={words(locale, "Copiar enlace", "Copy link")}
                   copiedLabel={words(locale, "Enlace copiado", "Link copied")}
                 />
@@ -571,7 +579,7 @@ export function HomeContent({
             )}
             {github && (
               <div className="contact-option">
-                <a className="contact-option-link" href={github} target="_blank" rel="noopener noreferrer">
+                <a className="contact-option-link" href={github} target="_blank" rel="noopener noreferrer" onClick={() => track("contact_click", { channel: "github" })}>
                 <span>
                   GitHub
                   <small>
@@ -586,6 +594,7 @@ export function HomeContent({
                 </a>
                 <CopyLinkButton
                   value={github}
+                  channel="github"
                   label={words(locale, "Copiar enlace", "Copy link")}
                   copiedLabel={words(locale, "Enlace copiado", "Link copied")}
                 />
